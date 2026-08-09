@@ -5728,12 +5728,20 @@ let _previewPending = false;
 function renderPreview() {
     if (_previewPending) return;
     _previewPending = true;
-    requestAnimationFrame(() => {
-        _previewPending = false;
+    // Paracadute: requestAnimationFrame non scatta se la pagina è in secondo piano
+    // (cambio app su iPad, Split View, scheda nascosta). Senza rete di sicurezza il
+    // flag restava alzato PER SEMPRE e ogni renderPreview successiva usciva subito:
+    // l'anteprima si congelava e non si sbloccava più nemmeno tornando sull'app.
+    let fatto = false;
+    const disegna = () => {
+        if (fatto) return;
+        fatto = true; _previewPending = false;
         DOM.previewContainer.innerHTML = generateSlideHTML(state.slides[state.activeIndex], state.activeIndex, true);
         updateScale(); bindAllDrags();
         if (DOM.toggleMockup.checked) renderMockup();
-    });
+    };
+    requestAnimationFrame(disegna);
+    setTimeout(disegna, 400);
 }
 
 function renderMockup() {
@@ -6285,15 +6293,36 @@ async function exportSingleSlide() {
         } else {
             file = (await renderSlideToFile(state.slides[i], i, `slide-${i+1}.png`)).file;
         }
-        if (IS_MOBILE && navigator.canShare && navigator.canShare({ files:[file] })) await navigator.share({ files:[file], title:`Slide ${i+1}` });
-        else { const u = URL.createObjectURL(file); const a = document.createElement('a'); a.href=u; a.download=file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(u), 4000); }
+        if (IS_MOBILE && navigator.canShare && navigator.canShare({ files:[file] })) {
+            try { await navigator.share({ files:[file], title:`Slide ${i+1}` }); }
+            catch (se) {
+                // AbortError = l'utente ha chiuso il foglio di condivisione: non è un errore.
+                // Ogni altro caso (tipicamente NotAllowedError su iOS, quando il rendering
+                // dura più della finestra di "gesto utente") non deve far perdere l'export:
+                // si ripiega sul download, che non richiede il gesto.
+                if (!se || se.name !== 'AbortError') { scaricaFile(file); toast('Condivisione non disponibile: immagine scaricata', 'info'); }
+            }
+        }
+        else scaricaFile(file);
     } catch (e) { alert('Errore esportazione.' + (e && e.message ? '\n\n' + e.message : '')); }
     state.isExporting=false; DOM.btnExport.disabled=false; DOM.btnExportSingle.disabled=false; DOM.btnExportSingle.textContent='↓ Singola';
 }
 
+// Download diretto: non richiede il gesto utente, quindi funziona anche quando la
+// condivisione nativa viene rifiutata perché il rendering è durato troppo.
+function scaricaFile(file) {
+    const u = URL.createObjectURL(file);
+    const a = document.createElement('a'); a.href = u; a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
 async function share() {
     if (IS_MOBILE && navigator.canShare && navigator.canShare({ files:state.renderedBlobs })) {
-        try { await navigator.share({ files:state.renderedBlobs, title:'Carousel' }); } catch (e) {}
+        try { await navigator.share({ files:state.renderedBlobs, title:'Carousel' }); }
+        catch (e) {
+            if (e && e.name === 'AbortError') { DOM.shareModal.classList.remove('active'); return; }
+            state.renderedBlobs.forEach((f, i) => setTimeout(() => scaricaFile(f), i*400));
+            toast('Condivisione non disponibile: immagini scaricate', 'info');
+        }
     } else {
         state.renderedBlobs.forEach((f, i) => { const u=URL.createObjectURL(f); const a=document.createElement('a'); a.href=u; a.download=f.name; setTimeout(()=> { a.click(); setTimeout(()=>URL.revokeObjectURL(u), 5000); }, i*400); });
     }
@@ -6613,9 +6642,13 @@ const BADGE_EMBEDDED = {
 
 // Inserimento Badge da file locali (news.png / moc.png / leak.png nella stessa cartella).
 // Il badge viene mantenuto alla massima risoluzione originale (nessuna ricompressione/resize).
-function applyNewsBadge(src) {
+function applyNewsBadge(src, chiave) {
     state.newsBase64 = src;
-    lsSet(LS.news, src);
+    // In localStorage si salva la CHIAVE ('moc.png'), non l'immagine: il data URI
+    // di moc.png pesa 2,4MB dei ~5MB di quota di Safari e da solo poteva riempirla.
+    // Quota piena = lsSet fallisce → badge non inserito, e cade anche il salvataggio
+    // dello stato. L'immagine tanto è già in BADGE_EMBEDDED dentro questo file.
+    lsSet(LS.news, chiave || src);
     trackChange(true); render();
     toast('Badge inserito', 'success');
 }
@@ -6625,7 +6658,7 @@ function alertBadgeFailure(filename) {
 async function insertNewsBadge(filename) {
     // Strategia 0 — badge incorporato: nessuna risorsa esterna, quindi nessun canvas
     // contaminato e nessun export bloccato. È il percorso normale per News/MOC/LEAK.
-    if (BADGE_EMBEDDED[filename]) { applyNewsBadge(BADGE_EMBEDDED[filename]); return; }
+    if (BADGE_EMBEDDED[filename]) { applyNewsBadge(BADGE_EMBEDDED[filename], filename); return; }
     // In locale (file://) la fetch è bloccata dal browser: si va diretti alla Strategia 2,
     // evitando così gli errori "Cross origin requests..." in console.
     if (location.protocol !== 'file:') {
@@ -7363,8 +7396,12 @@ window.addEventListener('load', async () => {
     // memoria e continuerebbe a vedere "Esportazione bloccata dal browser" anche col
     // codice nuovo, senza capire perché. Qui il valore vecchio viene convertito.
     if (state.newsBase64 && BADGE_EMBEDDED[state.newsBase64]) {
-        state.newsBase64 = BADGE_EMBEDDED[state.newsBase64];
-        lsSet(LS.news, state.newsBase64);
+        state.newsBase64 = BADGE_EMBEDDED[state.newsBase64];   // chiave → immagine, senza riscrivere
+    } else if (state.newsBase64 && state.newsBase64.startsWith('data:')) {
+        // Installazioni che avevano l'immagine intera in localStorage (fino a 2,4MB):
+        // la si sostituisce con la chiave e si libera la quota.
+        const k = Object.keys(BADGE_EMBEDDED).find(k => BADGE_EMBEDDED[k] === state.newsBase64);
+        if (k) lsSet(LS.news, k);
     }
     render();
     // Baseline undo: lo stato appena caricato è il punto di partenza a cui
