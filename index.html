@@ -942,6 +942,56 @@
         body.dark-mode .preset-btn { background: #1C1C1E; color: #fff; border-color: #38383A; }
         body.dark-mode .preset-btn:hover { background: #2C2C2E; }
 
+        /* Pannello "Rifinisci scontorno" */
+        .refine-seg { display:inline-flex; gap:2px; padding:2px; background:#F0F0F2; border-radius:8px; }
+        .refine-seg button { padding:5px 9px; font-size:11px; font-weight:600; border-radius:6px; border:0; background:transparent; color:#3A3A3C; cursor:pointer; display:inline-flex; align-items:center; gap:4px; transition:all .15s; }
+        .refine-seg button:hover { background:rgba(0,0,0,.05); }
+        .refine-seg button.active { background:#fff; color:#0071E3; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+        body.dark-mode .refine-seg { background:#2C2C2E; }
+        body.dark-mode .refine-seg button { color:#EBEBF5; }
+        body.dark-mode .refine-seg button.active { background:#0071E3; color:#fff; }
+        #refine-stage { background-color:#fff; background-image:conic-gradient(#e5e7eb 25%,#ffffff 0 50%,#e5e7eb 0 75%,#ffffff 0); background-size:16px 16px; }
+        #refine-stage.refine-bg-dark  { background-color:#111; background-image:none; }
+        #refine-stage.refine-bg-light { background-color:#fff; background-image:none; }
+        #refine-stage.refine-bg-slide { background-image:none; }
+        #refine-canvas { image-rendering:auto; }
+        .refine-field { display:flex; flex-direction:column; gap:3px; }
+        .refine-field .refine-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+        .refine-field .refine-head span:first-child { font-size:10px; font-weight:700; text-transform:uppercase; color:#8E8E93; letter-spacing:.02em; }
+        .refine-field .refine-head span:last-child { font-size:11px; font-weight:700; color:#0071E3; white-space:nowrap; }
+        .refine-field input[type=range] { width:100%; }
+        .refine-hint { font-size:10px; line-height:1.35; color:#8E8E93; }
+        body.dark-mode #refine-brush-box, body.dark-mode #refine-modal .bg-\[\#F5F5F7\] { background-color:#2C2C2E !important; }
+        body.dark-mode #refine-stage { border-color:#38383A; }
+        /* Su iPhone/iPad la barra degli strumenti e il palcoscenico restano fermi in
+           alto mentre i cursori scorrono sotto: si vede subito l'effetto di ciò che si
+           sta muovendo, invece di dover risalire ogni volta. */
+        @media (max-width: 1023px) {
+            /* Il margine negativo + il padding rimettono sotto al blocco fisso anche la
+               fascia di padding del contenitore: senza, i cursori che scorrono dietro
+               spuntavano sopra la barra. In basso serve aria per la pallina del cursore
+               successivo, che sborda oltre la propria traccia. */
+            .refine-stagecol { position:sticky; top:-16px; z-index:2; background:#fff;
+                margin-top:-16px; padding-top:16px; padding-bottom:20px; }
+            body.dark-mode .refine-stagecol { background:#1C1C1E; }
+        }
+        @media (max-width: 640px) {
+            #refine-modal { align-items:flex-end !important; padding:0 !important; }
+            #refine-modal > div { max-height:96dvh !important; border-radius:20px 20px 0 0 !important; }
+            #refine-modal > div > div:first-child { padding:14px 16px !important; }
+            #refine-modal > div > div:last-child { padding:12px 14px calc(12px + env(safe-area-inset-bottom)) !important; }
+            #refine-stage { height:min(42dvh, 360px) !important; }
+            /* dita, non mouse: bersagli più grandi, ma la barra deve stare in DUE righe
+               (a quattro il palcoscenico veniva schiacciato fuori schermo) */
+            #refine-modal .preset-btn { padding:9px 12px; font-size:12px; }
+            .refine-seg button { padding:9px 10px; font-size:12px; }
+            #refine-modal > div > div:last-child button { padding-top:14px; padding-bottom:14px; }
+            /* i due tasti di zoom non servono: si ingrandisce col pizzico */
+            #refine-zoom-in, #refine-zoom-out { display:none; }
+            #refine-modal .refine-stagecol span.w-px { display:none; }
+            #refine-compare { margin-left:auto; }
+        }
+
         /* Crop modal */
         #crop-modal .crop-wrap { width: 100%; height: 60vh; background: #000; }
         #crop-modal img { display: block; max-width: 100%; }
@@ -1362,6 +1412,7 @@
                 <span id="bg-upload-label" class="text-sm font-medium text-[#6E6E73] pointer-events-none">Carica Immagine Sfondo</span>
             </div>
             <button id="btn-bg-removebg" style="display:none;" class="w-full py-2 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-600 hover:bg-gray-100 transition-all disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg> Rimuovi sfondo dall'immagine (AI)</button>
+            <button id="btn-bg-refine" style="display:none;" class="w-full py-2 rounded-lg border border-[#0071E3] bg-[#0071E3]/5 text-xs font-bold text-[#0071E3] hover:bg-[#0071E3]/10 transition-all disabled:opacity-50 disabled:pointer-events-none inline-flex items-center justify-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4"/><path d="m14 4 6 6"/><path d="M4 20h4"/><path d="M9 15l-5 5"/></svg> Rifinisci scontorno</button>
 
             <!-- Sfondo controlli -->
             <div class="flex flex-col gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
@@ -1738,6 +1789,7 @@
                     <li>Con l'immagine caricata: trascinala nell'anteprima per spostarla, usa lo slider <b>Livello Ingrandimento</b> (o i tasti − +) per lo zoom, <b>Centra</b> per ripartire dal centro.</li>
                     <li><b>✂ Modifica immagine</b> apre ritaglio, rotazione e flip. <b>Filtri immagine sfondo</b> offre preset (B&N, Vintage, Vivid…) e regolazioni fini (luminosità, contrasto, saturazione, sfocatura, vignetta).</li>
                     <li><b>Rimuovi sfondo dall'immagine (AI)</b> scontorna il soggetto direttamente sul tuo dispositivo (la prima volta scarica il modello, serve qualche secondo). Ripremi per ripristinare l'originale.</li>
+                    <li><b>Rifinisci scontorno</b> (compare dopo la rimozione) apre il pannello di correzione: cursori per aggancio ai bordi, soglia, contrai/espandi, sfumatura, alone di colore e pulizia frammenti, più i pennelli <b>Cancella</b> e <b>Ripristina</b>. Si può guardare il risultato su scacchiera, nero, bianco o sul colore della slide. Ogni regolazione riparte dalla maschera originale, quindi non consuma qualità e si torna sempre indietro.</li>
                 </ol>
             </details>
 
@@ -1938,6 +1990,73 @@
     </div>
 </div>
 
+<!-- MODALE: RIFINISCI SCONTORNO -->
+<div id="refine-modal" class="modal fixed inset-0 z-[10001] bg-black/85 items-center justify-center p-2 sm:p-4 flex-col" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl flex flex-col max-h-[95vh] overflow-hidden">
+        <div class="flex justify-between items-center p-4 border-b border-gray-100">
+            <h3 class="font-bold text-lg">Rifinisci scontorno</h3>
+            <button id="btn-close-refine" class="text-gray-500 hover:text-black text-2xl leading-none px-2" aria-label="Chiudi">&times;</button>
+        </div>
+        <div class="flex-1 overflow-auto p-4 flex flex-col lg:flex-row gap-4">
+            <div class="refine-stagecol flex-1 min-w-0 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="refine-seg" id="refine-tools" role="group" aria-label="Strumento">
+                        <button type="button" class="active" data-tool="pan" title="Sposta l'immagine">Sposta</button>
+                        <button type="button" data-tool="erase" title="Cancella dal soggetto">Cancella</button>
+                        <button type="button" data-tool="restore" title="Riporta nel soggetto">Ripristina</button>
+                    </div>
+                    <span class="w-px h-5 bg-gray-200"></span>
+                    <button type="button" id="refine-zoom-out" class="preset-btn" aria-label="Riduci">&minus;</button>
+                    <button type="button" id="refine-zoom-fit" class="preset-btn">Adatta</button>
+                    <button type="button" id="refine-zoom-in" class="preset-btn" aria-label="Ingrandisci">+</button>
+                    <span class="w-px h-5 bg-gray-200"></span>
+                    <div class="refine-seg" id="refine-bgs" role="group" aria-label="Sfondo dell'anteprima">
+                        <button type="button" class="active" data-bg="checker">Scacchi</button>
+                        <button type="button" data-bg="dark">Nero</button>
+                        <button type="button" data-bg="light">Bianco</button>
+                        <button type="button" data-bg="slide">Slide</button>
+                    </div>
+                    <button type="button" id="refine-compare" class="preset-btn ml-auto" title="Tieni premuto per vedere la foto originale">Originale</button>
+                </div>
+                <div id="refine-stage" class="relative rounded-xl overflow-hidden border border-gray-200" style="height:min(56vh,520px);touch-action:none;cursor:grab;">
+                    <canvas id="refine-canvas" style="position:absolute;left:0;top:0;transform-origin:0 0;"></canvas>
+                    <div id="refine-busy" class="absolute inset-0 bg-black/65 text-white text-xs font-bold flex-col items-center justify-center gap-2" style="display:none;">
+                        <span id="refine-busy-text">Elaborazione…</span>
+                    </div>
+                </div>
+            </div>
+            <div class="w-full lg:w-72 flex-shrink-0 flex flex-col gap-3">
+                <div id="refine-brush-box" class="flex flex-col gap-2 p-3 bg-[#F5F5F7] rounded-xl" style="display:none;">
+                    <div class="refine-field">
+                        <div class="refine-head"><span>Dimensione pennello</span><span id="refine-brush-size-val">60 px</span></div>
+                        <input type="range" id="refine-brush-size" min="6" max="240" step="2" value="60">
+                    </div>
+                    <div class="refine-field">
+                        <div class="refine-head"><span>Morbidezza pennello</span><span id="refine-brush-hard-val">60%</span></div>
+                        <input type="range" id="refine-brush-hard" min="0" max="100" step="1" value="60">
+                    </div>
+                    <button type="button" id="refine-undo-stroke" class="preset-btn w-full">Annulla ultimo tratto</button>
+                </div>
+                <div id="refine-sliders" class="flex flex-col gap-3"></div>
+                <div class="flex flex-col gap-2 p-3 bg-[#F5F5F7] rounded-xl">
+                    <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                        <span class="text-[10px] font-bold text-gray-500 uppercase">Doppia passata ad alta precisione</span>
+                        <input type="checkbox" id="refine-doppia" class="w-4 h-4 accent-[#0071E3]">
+                    </label>
+                    <p class="refine-hint">La seconda passata rilancia il modello sul solo riquadro del soggetto: bordi molto più fedeli, tempo di calcolo doppio.</p>
+                    <button type="button" id="refine-rerun" class="preset-btn w-full">Rielabora con il modello</button>
+                </div>
+                <p class="refine-hint">Con <b>Cancella</b> togli quello che il modello ha lasciato, con <b>Ripristina</b> riporti i pezzi di soggetto che ha mangiato. Le regolazioni non consumano qualità: si ricalcolano sempre dalla maschera originale.</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-3 p-4 border-t border-gray-100">
+            <button type="button" id="btn-refine-defaults" class="px-4 bg-gray-100 py-3 rounded-xl text-sm font-medium hover:bg-gray-200 transition-all">Valori predefiniti</button>
+            <button type="button" id="btn-refine-cancel" class="flex-1 bg-gray-200 py-3 rounded-xl font-medium hover:bg-gray-300 transition-all">Annulla</button>
+            <button type="button" id="btn-refine-apply" class="flex-[2] bg-[#0071E3] text-white py-3 rounded-xl font-medium hover:bg-[#005bb5] transition-all">Applica</button>
+        </div>
+    </div>
+</div>
+
 <!-- MODALE: SEPARA FILA DI SOGGETTI -->
 <div id="split-modal" class="modal fixed inset-0 z-[10001] bg-black/85 items-center justify-center p-4 flex-col" role="dialog" aria-modal="true">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex flex-col max-h-[95vh] overflow-hidden">
@@ -2089,8 +2208,13 @@ function ico(name, size = 14, sw = 2) {
 function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
 // ════════ LOCALSTORAGE GUARDS (FIX SICUREZZA #5) ════════
+// `_appResetting`: durante il Reset completo ogni scrittura è vietata. Senza
+// questa guardia il debounce dei salvataggi (250ms) e il flush su `pagehide`
+// — che scatta proprio per il reload finale — riscrivevano le chiavi appena
+// cancellate. Vedi hardResetApp().
+let _appResetting = false;
 function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { console.warn('[lsGet]', key, e); return null; } }
-function lsSet(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { console.warn('[lsSet]', key, e); toast('Spazio di salvataggio esaurito', 'warning'); return false; } }
+function lsSet(key, value) { if (_appResetting) return false; try { localStorage.setItem(key, value); return true; } catch (e) { console.warn('[lsSet]', key, e); toast('Spazio di salvataggio esaurito', 'warning'); return false; } }
 function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
 // ════════ TOAST (FIX SICUREZZA #3) ════════
@@ -2520,6 +2644,21 @@ async function ensureGridCells(slide) {
 // @imgly/background-removal caricata on-demand (stesso pattern di loadHtml2canvas).
 // Il modello ONNX (~40MB) viene scaricato al primo utilizzo e poi cachato dal browser;
 // l'elaborazione avviene interamente in locale (nessuna immagine lascia il dispositivo).
+//
+// COME FUNZIONA LO SCONTORNO (rifatto il 27/08/2026)
+// La rete isnet ridimensiona SEMPRE l'ingresso a 1024×1024 IGNORANDO le proporzioni,
+// e la maschera che ne esce viene poi re-ingrandita fino alla misura della foto. Su
+// un 4:5 da 1920 px un soggetto che occupa un terzo del fotogramma arriva alla rete
+// con pochissimi pixel: da lì i bordi molli, gli aloni e i frammenti. Perciò:
+//  1) DOPPIA PASSATA — la prima maschera serve solo a trovare il riquadro del
+//     soggetto; la seconda gira su quel riquadro ritagliato QUADRATO (così non viene
+//     schiacciato) dove il soggetto riempie i 1024 px. Maschera molto più fine.
+//  2) AGGANCIO AI BORDI (guided filter) — la maschera viene riallineata ai contorni
+//     VERI della foto, che fa da guida: è la stessa idea del matting, e recupera
+//     capelli, antenne e spigoli che l'ingrandimento aveva impastato.
+//  3) MASCHERA CONSERVATA — l'alpha grezzo resta disponibile (in memoria e in
+//     IndexedDB, chiave `<id>_cutmask`): il pannello "Rifinisci" ricalcola il ritaglio
+//     in tempo reale senza rilanciare il modello, e ogni regolazione resta reversibile.
 const BGREMOVE_LIB_URL    = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
 const BGREMOVE_PUBLIC_URL = 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/';
 let _bgRemovalLib = null;
@@ -2537,109 +2676,405 @@ function blobToDataUrl(blob) {
 const bgOriginals = new Map();   // fg.id / slide.id → dataURL originale
 const bgRemovalBusy = new Set(); // id con rimozione in corso (disabilita i bottoni)
 let _bgrModelWarm = false;
-async function removeImageBackground(srcUrl) {
+
+// Parametri di rifinitura. Sono TUTTI applicati sopra la maschera grezza, mai
+// sull'immagine già ritagliata: cambiarli non degrada mai il risultato.
+const CUTOUT_DEFAULTS = {
+    matting:     70,   // 0..100 — quanto la maschera si aggancia ai bordi veri della foto
+    soglia:      50,   // 0..100 — dove taglia la curva alpha
+    durezza:     60,   // 0..100 — quanto è ripida la rampa (100 = taglio netto)
+    bordo:        0,   // -8..8 px — contrai (<0) / espandi (>0) la sagoma
+    sfumatura:    1,   // 0..10 px — ammorbidimento finale del bordo
+    decontamina:  2,   // 0..3 — passate di ripulitura del colore di bordo
+    frammenti:   50,   // 0..100 — aggressività della pulizia dei residui (0 = spenta)
+    doppia:    true,   // seconda passata sul riquadro del soggetto
+};
+function cutoutParams(p) { return { ...CUTOUT_DEFAULTS, ...(p || {}) }; }
+// Maschere grezze del modello: id → { alpha: Uint8ClampedArray, w, h }.
+// È solo una cache: la copia buona sta in IndexedDB. Su iPhone/iPad ogni maschera a
+// piena risoluzione pesa ~2,7 MB di memoria viva, e un carosello da 20 slide con
+// sfondo e primi piani scontornati arriverebbe a oltre 100 MB — il budget del tab su
+// iOS si esaurisce e Safari ricarica la pagina. Quindi: LRU corta, si ricarica da
+// IndexedDB (~100 ms) quando serve.
+const CUTOUT_MASK_CACHE_MAX = 3;
+const cutoutMasks = new Map();
+function cacheCutoutMask(id, mask) {
+    cutoutMasks.delete(id);
+    cutoutMasks.set(id, mask);
+    while (cutoutMasks.size > CUTOUT_MASK_CACHE_MAX) cutoutMasks.delete(cutoutMasks.keys().next().value);
+}
+function touchCutoutMask(id) {   // rimette in coda l'elemento appena usato
+    if (!cutoutMasks.has(id)) return;
+    const m = cutoutMasks.get(id);
+    cutoutMasks.delete(id); cutoutMasks.set(id, m);
+}
+// Cestino: cancellare una slide o un'immagine è ANNULLABILE, quindi la maschera non
+// va persa subito. Si tengono le ultime poche in forma compressa (PNG grigio, ~130 KB
+// invece di 2,7 MB); `repersistMissingMedia` le rimette in IndexedDB se l'Annulla
+// riporta indietro l'immagine.
+const CUTOUT_TRASH_MAX = 6;
+const cutoutTrash = new Map();
+
+// ── Utilità canvas/maschera ──
+function canvasOfImage(img, maxSide) {
+    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (maxSide && Math.max(w, h) > maxSide) {
+        const k = maxSide / Math.max(w, h);
+        w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    }
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    return cv;
+}
+// La maschera si salva come PNG in scala di grigi (opaco): comprime molto bene
+// perché è quasi tutta 0 o 255, e l'RGB della foto ce l'abbiamo già altrove.
+function alphaToMaskPng(alpha, w, h) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const im = ctx.createImageData(w, h);
+    for (let p = 0, n = w * h; p < n; p++) {
+        const a = alpha[p], q = p * 4;
+        im.data[q] = im.data[q + 1] = im.data[q + 2] = a; im.data[q + 3] = 255;
+    }
+    ctx.putImageData(im, 0, 0);
+    return cv.toDataURL('image/png');
+}
+async function maskPngToAlpha(dataUrl) {
+    const img = await loadImageEl(dataUrl);
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const alpha = new Uint8ClampedArray(w * h);
+    for (let p = 0, n = w * h; p < n; p++) alpha[p] = d[p * 4];
+    return { alpha, w, h };
+}
+async function storeCutoutMask(id, mask, persist = true) {
+    cacheCutoutMask(id, mask);
+    cutoutTrash.delete(id);
+    if (!persist) return;
+    try { await idbSet(id + '_cutmask', alphaToMaskPng(mask.alpha, mask.w, mask.h)); }
+    catch (e) { console.warn('[maschera scontorno]', e); }
+}
+async function loadCutoutMask(id) {
+    if (cutoutMasks.has(id)) { touchCutoutMask(id); return cutoutMasks.get(id); }
+    try {
+        const png = await idbGet(id + '_cutmask') || cutoutTrash.get(id);
+        if (png) { const m = await maskPngToAlpha(png); cacheCutoutMask(id, m); return m; }
+    } catch (e) { console.warn('[maschera scontorno]', e); }
+    return null;
+}
+// `recuperabile` = la cancellazione può essere annullata (elimina slide, reset slide,
+// svuota immagini, elimina immagine fg): la maschera finisce nel cestino invece di
+// sparire. Le cancellazioni definitive (ripristino dello sfondo originale, nuova foto
+// caricata) passano senza flag e svuotano anche il cestino.
+async function dropCutoutMask(id, { recuperabile = false } = {}) {
+    if (recuperabile) {
+        try {
+            const m = cutoutMasks.get(id);
+            const png = m ? alphaToMaskPng(m.alpha, m.w, m.h) : await idbGet(id + '_cutmask');
+            if (png) {
+                cutoutTrash.delete(id); cutoutTrash.set(id, png);
+                while (cutoutTrash.size > CUTOUT_TRASH_MAX) cutoutTrash.delete(cutoutTrash.keys().next().value);
+            }
+        } catch (e) { console.warn('[cestino maschere]', e); }
+    } else {
+        cutoutTrash.delete(id);
+    }
+    cutoutMasks.delete(id);
+    idbDelete(id + '_cutmask').catch(() => {});
+}
+
+// ── Passate del modello ──
+async function modelAlpha(cv, onProgress) {
     const lib = await loadBgRemoval();
     if (!_bgrModelWarm) toast('Primo utilizzo: scarico il modello AI (~40MB), può volerci un po\'…', 'info', 8000);
-    const blob = await (await fetch(srcUrl)).blob();
-    const out = await lib.removeBackground(blob, { publicPath: BGREMOVE_PUBLIC_URL, output: { format: 'image/png' } });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const out = await lib.removeBackground(blob, {
+        publicPath: BGREMOVE_PUBLIC_URL,
+        output: { format: 'image/png' },
+        // WebGPU dove c'è: senza intestazioni COOP/COEP (e su GitHub Pages non si
+        // possono mettere) il WASM gira a un thread solo e una passata costa decine
+        // di secondi. La libreria controlla da sé `navigator.gpu` e ricade sul WASM
+        // quando manca, quindi chiederlo non rischia nulla.
+        device: 'gpu',
+        ...(onProgress ? { progress: onProgress } : {}),
+    });
     _bgrModelWarm = true;
-    return cleanCutout(await blobToDataUrl(out));
+    let src;
+    try { src = await createImageBitmap(out); }
+    catch (_) { src = await loadImageEl(await blobToDataUrl(out)); }
+    const w = src.width, h = src.height;
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+    const ctx = c2.getContext('2d'); ctx.drawImage(src, 0, 0);
+    if (src.close) src.close();
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const alpha = new Uint8ClampedArray(w * h);
+    for (let p = 0, n = w * h; p < n; p++) alpha[p] = d[p * 4 + 3];
+    c2.width = c2.height = 1;
+    return alpha;
 }
-// Post-processing dello scontorno. Il modello a volte lascia "fantasmi"
-// semi-trasparenti di oggetti secondari (es. pannelli/badge accanto al soggetto).
-// 1) Curva alpha: sotto LO → trasparente pieno, sopra HI → opaco pieno,
-//    rampa lineare in mezzo (i bordi antialiasing del soggetto sopravvivono).
-// 2) Componenti connesse sull'alpha residuo: si tiene sempre la componente
-//    dominante (il soggetto); le altre restano solo se sono abbastanza grandi
-//    E davvero solide (quota di pixel pienamente opachi ≥ 35%) — i residui
-//    traslucidi non lo sono mai e vengono azzerati.
-const CUTOUT_ALPHA_LO = 90, CUTOUT_ALPHA_HI = 170;
-async function cleanCutout(dataUrl) {
-    try {
-        const img = await loadImageEl(dataUrl);
-        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-        if (!w || !h) return dataUrl;
-        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const d = imgData.data;
-        const n = w * h;
-        for (let p = 0; p < n; p++) {
-            const a = d[p * 4 + 3];
-            d[p * 4 + 3] = a <= CUTOUT_ALPHA_LO ? 0 : a >= CUTOUT_ALPHA_HI ? 255
-                : Math.round((a - CUTOUT_ALPHA_LO) * 255 / (CUTOUT_ALPHA_HI - CUTOUT_ALPHA_LO));
-        }
-        const label = new Int32Array(n);      // 0 = non visitato / trasparente
-        const stack = new Int32Array(n);
-        const comps = [];                     // { area, alphaSum, opaque }
-        for (let p = 0; p < n; p++) {
-            if (label[p] || d[p * 4 + 3] === 0) continue;
-            const id = comps.length + 1;
-            let top = 0; stack[top++] = p; label[p] = id;
-            let area = 0, alphaSum = 0, opaque = 0;
-            while (top) {
-                const q = stack[--top];
-                const a = d[q * 4 + 3];
-                area++; alphaSum += a; if (a === 255) opaque++;
-                const x = q % w;
-                if (x > 0     && !label[q - 1] && d[(q - 1) * 4 + 3]) { label[q - 1] = id; stack[top++] = q - 1; }
-                if (x < w - 1 && !label[q + 1] && d[(q + 1) * 4 + 3]) { label[q + 1] = id; stack[top++] = q + 1; }
-                if (q >= w    && !label[q - w] && d[(q - w) * 4 + 3]) { label[q - w] = id; stack[top++] = q - w; }
-                if (q < n - w && !label[q + w] && d[(q + w) * 4 + 3]) { label[q + w] = id; stack[top++] = q + w; }
-            }
-            comps.push({ area, alphaSum, opaque });
-        }
-        if (comps.length > 1) {
-            let main = 0;
-            comps.forEach((c, i) => { if (c.alphaSum > comps[main].alphaSum) main = i; });
-            const minArea = Math.max(64, comps[main].area * 0.005);
-            const keep = comps.map((c, i) => i === main || (c.area >= minArea && c.opaque / c.area >= 0.35));
-            for (let p = 0; p < n; p++) {
-                if (label[p] && !keep[label[p] - 1]) d[p * 4 + 3] = 0;
-            }
-        }
-        // 3) Rifinitura bordi (affinamento scontorno):
-        //    a) smoothing 3×3 del SOLO alpha, limitato alla fascia di bordo
-        //       (pixel parziali o con vicini di opacità mista) → niente scalettature;
-        //    b) decontaminazione colore: i pixel semi-trasparenti del bordo
-        //       trattengono il colore dello sfondo ORIGINALE (alone visibile sui
-        //       nuovi sfondi) → si sostituisce il loro RGB con la media dei vicini
-        //       solidi (α≥200), 2 passate, così il bordo sfuma col colore del
-        //       soggetto e non con quello dello sfondo rimosso.
-        refineCutoutEdges(d, w, h);
-        ctx.putImageData(imgData, 0, 0);
-        return cv.toDataURL('image/png');
-    } catch (e) { console.warn('[cleanCutout]', e); return dataUrl; }
-}
-function refineCutoutEdges(d, w, h) {
-    const n = w * h;
-    // a) smoothing alpha sulla fascia di bordo
-    const a0 = new Uint8ClampedArray(n);
-    for (let p = 0; p < n; p++) a0[p] = d[p * 4 + 3];
+function alphaBBox(alpha, w, h, thr) {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) {
+        const row = y * w;
         for (let x = 0; x < w; x++) {
-            const p = y * w + x, a = a0[p];
-            // bordo = alpha parziale, oppure pieno/vuoto con vicino di segno opposto
-            let isEdge = a > 0 && a < 255;
-            if (!isEdge) {
-                const l = x > 0 ? a0[p-1] : a, r = x < w-1 ? a0[p+1] : a;
-                const u = y > 0 ? a0[p-w] : a, dn = y < h-1 ? a0[p+w] : a;
-                isEdge = (a === 0) !== (l === 0 && r === 0 && u === 0 && dn === 0) ||
-                         (a === 255) !== (l === 255 && r === 255 && u === 255 && dn === 255);
+            if (alpha[row + x] >= thr) {
+                if (x < x0) x0 = x; if (x > x1) x1 = x;
+                if (y < y0) y0 = y; if (y > y1) y1 = y;
             }
-            if (!isEdge) continue;
-            let sum = 0, cnt = 0;
-            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-                const yy = y + dy, xx = x + dx;
-                if (yy < 0 || yy >= h || xx < 0 || xx >= w) continue;
-                sum += a0[yy * w + xx]; cnt++;
-            }
-            d[p * 4 + 3] = Math.round(sum / cnt);
         }
     }
-    // b) decontaminazione colore dei pixel di bordo (2 passate)
-    for (let pass = 0; pass < 2; pass++) {
+    return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+// Doppia passata: la seconda gira sul riquadro del soggetto, dove i 1024 px del
+// modello valgono molto di più. Se il soggetto riempie già il fotogramma, o se la
+// seconda passata perde il soggetto, si tiene la prima.
+async function modelAlphaHiRes(cv, { doppia = true, onProgress } = {}) {
+    const w = cv.width, h = cv.height, n = w * h;
+    const a1 = await modelAlpha(cv, onProgress ? (k, c, t) => onProgress(k, c, t, 1) : null);
+    if (!doppia) return a1;
+    const box = alphaBBox(a1, w, h, 128);
+    if (!box) return a1;
+    const bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1;
+    if (bw * bh > n * 0.6) return a1;              // riempie già quasi tutto: inutile
+    const pad = Math.round(Math.max(bw, bh) * 0.10);
+    const side = Math.round(Math.min(Math.max(bw, bh) + pad * 2, Math.min(w, h)));
+    if (side < 32) return a1;
+    const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
+    const sx = Math.round(Math.min(Math.max(0, cx - side / 2), w - side));
+    const sy = Math.round(Math.min(Math.max(0, cy - side / 2), h - side));
+    const crop = document.createElement('canvas'); crop.width = side; crop.height = side;
+    crop.getContext('2d').drawImage(cv, sx, sy, side, side, 0, 0, side, side);
+    let a2;
+    try { a2 = await modelAlpha(crop, onProgress ? (k, c, t) => onProgress(k, c, t, 2) : null); }
+    catch (e) { console.warn('[scontorno] 2ª passata fallita', e); return a1; }
+    crop.width = crop.height = 1;
+    let s1 = 0, s2 = 0;
+    for (let y = 0; y < side; y++) {
+        const r1 = (sy + y) * w + sx, r2 = y * side;
+        for (let x = 0; x < side; x++) { s1 += a1[r1 + x]; s2 += a2[r2 + x]; }
+    }
+    if (s2 < s1 * 0.5) { console.warn('[scontorno] 2ª passata scartata (soggetto perso)'); return a1; }
+    const merged = new Uint8ClampedArray(n);       // fuori dal riquadro: sfondo
+    for (let y = 0; y < side; y++) {
+        const r1 = (sy + y) * w + sx, r2 = y * side;
+        for (let x = 0; x < side; x++) merged[r1 + x] = a2[r2 + x];
+    }
+    return merged;
+}
+
+// ── Rifinitura della maschera ──
+function boxBlurF32(src, w, h, r) {
+    const n = w * h;
+    if (r < 1) return Float32Array.from(src);
+    const tmp = new Float32Array(n), dst = new Float32Array(n), win = r * 2 + 1;
+    for (let y = 0; y < h; y++) {
+        const row = y * w; let sum = 0;
+        for (let i = -r; i <= r; i++) sum += src[row + Math.min(w - 1, Math.max(0, i))];
+        for (let x = 0; x < w; x++) {
+            tmp[row + x] = sum / win;
+            sum -= src[row + Math.min(w - 1, Math.max(0, x - r))];
+            sum += src[row + Math.min(w - 1, Math.max(0, x + r + 1))];
+        }
+    }
+    for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += tmp[Math.min(h - 1, Math.max(0, i)) * w + x];
+        for (let y = 0; y < h; y++) {
+            dst[y * w + x] = sum / win;
+            sum -= tmp[Math.min(h - 1, Math.max(0, y - r)) * w + x];
+            sum += tmp[Math.min(h - 1, Math.max(0, y + r + 1)) * w + x];
+        }
+    }
+    return dst;
+}
+// Guided filter (He et al.) in versione "fast": le statistiche si calcolano su una
+// copia ridotta, i coefficienti a/b si campionano poi a piena risoluzione. Il pieno
+// e il vuoto sicuri non si toccano: il filtro lavora solo sulla fascia di contorno.
+function guidedRefineAlpha(alpha, rgba, w, h, strength) {
+    const n = w * h;
+    const s = Math.max(1, Math.round(Math.max(w, h) / 480));
+    const lw = Math.max(2, Math.floor(w / s)), lh = Math.max(2, Math.floor(h / s));
+    const ln = lw * lh;
+    const I = new Float32Array(ln), P = new Float32Array(ln);
+    for (let y = 0; y < lh; y++) {
+        const yEnd = (y === lh - 1) ? h : Math.min(h, (y + 1) * s);
+        for (let x = 0; x < lw; x++) {
+            const xEnd = (x === lw - 1) ? w : Math.min(w, (x + 1) * s);
+            let gi = 0, pi = 0, cnt = 0;
+            for (let yy = y * s; yy < yEnd; yy++) {
+                for (let xx = x * s; xx < xEnd; xx++) {
+                    const p = yy * w + xx, q = p * 4;
+                    gi += rgba[q] * 0.299 + rgba[q + 1] * 0.587 + rgba[q + 2] * 0.114;
+                    pi += alpha[p]; cnt++;
+                }
+            }
+            if (!cnt) cnt = 1;
+            I[y * lw + x] = gi / cnt / 255;
+            P[y * lw + x] = pi / cnt / 255;
+        }
+    }
+    const r = 4, eps = 1e-4;
+    const II = new Float32Array(ln), IP = new Float32Array(ln);
+    for (let i = 0; i < ln; i++) { II[i] = I[i] * I[i]; IP[i] = I[i] * P[i]; }
+    const mI = boxBlurF32(I, lw, lh, r), mP = boxBlurF32(P, lw, lh, r);
+    const mII = boxBlurF32(II, lw, lh, r), mIP = boxBlurF32(IP, lw, lh, r);
+    const A = new Float32Array(ln), B = new Float32Array(ln);
+    for (let i = 0; i < ln; i++) {
+        const varI = mII[i] - mI[i] * mI[i];
+        const a = (mIP[i] - mI[i] * mP[i]) / (varI + eps);
+        A[i] = a; B[i] = mP[i] - a * mI[i];
+    }
+    const mA = boxBlurF32(A, lw, lh, r), mB = boxBlurF32(B, lw, lh, r);
+    const sure = boxBlurF32(P, lw, lh, r + 2);
+    const k = strength / 100, sInv = 1 / s;
+    const out = new Uint8ClampedArray(n);
+    for (let y = 0; y < h; y++) {
+        const ly = Math.min(lh - 1.001, y * sInv);
+        const y0 = ly | 0, fy = ly - y0, y1i = Math.min(lh - 1, y0 + 1);
+        const r0 = y0 * lw, r1 = y1i * lw;
+        for (let x = 0; x < w; x++) {
+            const p = y * w + x;
+            const lx = Math.min(lw - 1.001, x * sInv);
+            const x0 = lx | 0, fx = lx - x0, x1i = Math.min(lw - 1, x0 + 1);
+            const i00 = r0 + x0, i01 = r0 + x1i, i10 = r1 + x0, i11 = r1 + x1i;
+            const su = (sure[i00] * (1 - fx) + sure[i01] * fx) * (1 - fy) + (sure[i10] * (1 - fx) + sure[i11] * fx) * fy;
+            if (su > 0.995) { out[p] = 255; continue; }
+            if (su < 0.005) { out[p] = 0; continue; }
+            const av = (mA[i00] * (1 - fx) + mA[i01] * fx) * (1 - fy) + (mA[i10] * (1 - fx) + mA[i11] * fx) * fy;
+            const bv = (mB[i00] * (1 - fx) + mB[i01] * fx) * (1 - fy) + (mB[i10] * (1 - fx) + mB[i11] * fx) * fy;
+            const q = p * 4;
+            const g = (rgba[q] * 0.299 + rgba[q + 1] * 0.587 + rgba[q + 2] * 0.114) / 255;
+            let qv = av * g + bv;
+            qv = qv < 0 ? 0 : qv > 1 ? 1 : qv;
+            out[p] = Math.round((alpha[p] / 255 * (1 - k) + qv * k) * 255);
+        }
+    }
+    return out;
+}
+function applyAlphaCurve(alpha, params) {
+    const t = params.soglia / 100;
+    const width = (1 - params.durezza / 100) * 0.9 + 0.04;
+    let lo = Math.max(0, t - width / 2) * 255, hi = Math.min(1, t + width / 2) * 255;
+    if (hi - lo < 1) hi = lo + 1;
+    const k = 255 / (hi - lo);
+    for (let p = 0; p < alpha.length; p++) {
+        const a = alpha[p];
+        alpha[p] = a <= lo ? 0 : a >= hi ? 255 : Math.round((a - lo) * k);
+    }
+    return alpha;
+}
+// Componenti connesse: si tiene sempre quella dominante (il soggetto); le altre
+// restano solo se abbastanza grandi E davvero solide. `forza` 0 = pulizia spenta.
+function cleanAlphaComponents(alpha, w, h, forza) {
+    if (forza <= 0) return alpha;
+    const n = w * h;
+    const label = new Int32Array(n), comps = [];
+    // La pila del riempimento parte piccola e raddoppia: dimensionarla su `n` costava
+    // 11 MB fissi anche per una maschera con un solo soggetto compatto — su iPad quella
+    // memoria è preziosa e nella pratica il fronte di riempimento resta molto più corto.
+    let stack = new Int32Array(Math.min(n, 1 << 16));
+    const push = (top, v) => {
+        if (top >= stack.length) { const g = new Int32Array(Math.min(n, stack.length * 2)); g.set(stack); stack = g; }
+        stack[top] = v; return top + 1;
+    };
+    for (let p = 0; p < n; p++) {
+        if (label[p] || alpha[p] === 0) continue;
+        const id = comps.length + 1;
+        let top = push(0, p); label[p] = id;
+        let area = 0, alphaSum = 0, opaque = 0;
+        while (top) {
+            const q = stack[--top], a = alpha[q];
+            area++; alphaSum += a; if (a === 255) opaque++;
+            const x = q % w;
+            if (x > 0     && !label[q - 1] && alpha[q - 1]) { label[q - 1] = id; top = push(top, q - 1); }
+            if (x < w - 1 && !label[q + 1] && alpha[q + 1]) { label[q + 1] = id; top = push(top, q + 1); }
+            if (q >= w    && !label[q - w] && alpha[q - w]) { label[q - w] = id; top = push(top, q - w); }
+            if (q < n - w && !label[q + w] && alpha[q + w]) { label[q + w] = id; top = push(top, q + w); }
+        }
+        comps.push({ area, alphaSum, opaque });
+    }
+    if (comps.length > 1) {
+        let main = 0;
+        comps.forEach((c, i) => { if (c.alphaSum > comps[main].alphaSum) main = i; });
+        const f = forza / 100;
+        const minArea = Math.max(16, comps[main].area * (0.001 + f * 0.05));
+        const minSolid = 0.10 + f * 0.50;
+        const keep = comps.map((c, i) => i === main || (c.area >= minArea && c.opaque / c.area >= minSolid));
+        for (let p = 0; p < n; p++) if (label[p] && !keep[label[p] - 1]) alpha[p] = 0;
+    }
+    return alpha;
+}
+// Morfologia e sfumatura lavorano su alpha a 8 bit e si scambiano DUE soli buffer
+// (ping-pong). La versione a Float32 costava fino a ~55 MB di picco su una foto da
+// 1920 px: abbastanza da far ricaricare la scheda su iPad.
+function morphAlpha(alpha, w, h, px) {
+    const r = Math.min(12, Math.round(Math.abs(px)));
+    if (!r) return alpha;
+    const n = w * h, grow = px > 0;
+    let src = alpha, tmp = new Uint8ClampedArray(n), dst = new Uint8ClampedArray(n);
+    for (let i = 0; i < r; i++) {
+        for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+                const a = src[row + x], l = x > 0 ? src[row + x - 1] : a, rr = x < w - 1 ? src[row + x + 1] : a;
+                tmp[row + x] = grow ? Math.max(a, l, rr) : Math.min(a, l, rr);
+            }
+        }
+        for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+                const a = tmp[row + x], u = y > 0 ? tmp[row - w + x] : a, dn = y < h - 1 ? tmp[row + w + x] : a;
+                dst[row + x] = grow ? Math.max(a, u, dn) : Math.min(a, u, dn);
+            }
+        }
+        // il primo giro legge l'alpha in ingresso (che non va toccato), dal secondo
+        // in poi si alternano i due buffer di lavoro
+        if (src === alpha) src = dst, dst = new Uint8ClampedArray(n);
+        else { const t = src; src = dst; dst = t; }
+    }
+    return src;
+}
+// Box blur separabile sull'alpha a 8 bit, somma corrente su interi: niente Float32.
+function boxBlurAlpha(src, dst, tmp, w, h, r) {
+    const win = r * 2 + 1;
+    for (let y = 0; y < h; y++) {
+        const row = y * w; let sum = 0;
+        for (let i = -r; i <= r; i++) sum += src[row + Math.min(w - 1, Math.max(0, i))];
+        for (let x = 0; x < w; x++) {
+            tmp[row + x] = (sum / win + 0.5) | 0;
+            sum -= src[row + Math.min(w - 1, Math.max(0, x - r))];
+            sum += src[row + Math.min(w - 1, Math.max(0, x + r + 1))];
+        }
+    }
+    for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += tmp[Math.min(h - 1, Math.max(0, i)) * w + x];
+        for (let y = 0; y < h; y++) {
+            dst[y * w + x] = (sum / win + 0.5) | 0;
+            sum -= tmp[Math.min(h - 1, Math.max(0, y - r)) * w + x];
+            sum += tmp[Math.min(h - 1, Math.max(0, y + r + 1)) * w + x];
+        }
+    }
+}
+function featherAlpha(alpha, w, h, px) {
+    const r = Math.round(px);
+    if (r <= 0) return alpha;
+    // Tre buffer distinti: la somma corrente rilegge la sorgente dietro di sé, quindi
+    // sorgente, appoggio e destinazione non possono coincidere.
+    const n = w * h;
+    const a = new Uint8ClampedArray(n), b = new Uint8ClampedArray(n), t = new Uint8ClampedArray(n);
+    boxBlurAlpha(alpha, a, t, w, h, r);
+    boxBlurAlpha(a, b, t, w, h, r);   // due box ≈ gaussiana
+    return b;
+}
+// Decontaminazione: i pixel semitrasparenti del bordo trattengono il colore dello
+// sfondo RIMOSSO (alone visibile sui nuovi sfondi). Il loro RGB viene sostituito
+// con la media dei vicini solidi, così il bordo sfuma col colore del soggetto.
+function decontaminateEdges(d, w, h, passes) {
+    const n = w * h;
+    for (let pass = 0; pass < passes; pass++) {
         const solid = new Uint8Array(n);
         for (let p = 0; p < n; p++) solid[p] = d[p * 4 + 3] >= 200 ? 1 : 0;
         for (let y = 0; y < h; y++) {
@@ -2661,6 +3096,66 @@ function refineCutoutEdges(d, w, h) {
         }
     }
 }
+// Dalla maschera grezza al ritaglio finale. `brush` (opzionale) sono i ritocchi a
+// pennello: { erase, restore } Uint8ClampedArray della stessa misura.
+// Ordine: aggancio ai bordi → curva → pulizia frammenti → pennello → contrai/espandi
+// → sfumatura. Il pennello viene DOPO la pulizia, se no un tratto di gomma potrebbe
+// spezzare il soggetto e far cancellare il pezzo staccato.
+// Diviso in due stadi perché il primo (l'aggancio ai bordi) è di gran lunga il più
+// caro: il pannello lo tiene in cache e ricalcola solo il secondo mentre si dipinge
+// o si muovono sfumatura e contrai/espandi.
+function refineAlphaStage1(raw, rgba, w, h, params) {
+    let a = new Uint8ClampedArray(raw);
+    if (params.matting > 0) a = guidedRefineAlpha(a, rgba, w, h, params.matting);
+    applyAlphaCurve(a, params);
+    cleanAlphaComponents(a, w, h, params.frammenti);
+    return a;
+}
+function refineAlphaStage2(a1, w, h, params, brush) {
+    let a = a1;
+    if (brush) {
+        a = new Uint8ClampedArray(a1);
+        for (let p = 0, n = w * h; p < n; p++) {
+            const e = brush.erase[p];
+            if (e) a[p] = Math.round(a[p] * (1 - e / 255));
+            const rst = brush.restore[p];
+            if (rst && rst > a[p]) a[p] = rst;
+        }
+    }
+    a = morphAlpha(a, w, h, params.bordo);
+    a = featherAlpha(a, w, h, params.sfumatura);
+    return a;
+}
+function refineAlphaFromRaw(raw, rgba, w, h, params, brush) {
+    return refineAlphaStage2(refineAlphaStage1(raw, rgba, w, h, params), w, h, params, brush);
+}
+function composeCutout(rgba, alpha, w, h, params) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const im = ctx.createImageData(w, h);
+    im.data.set(rgba);
+    for (let p = 0, n = w * h; p < n; p++) im.data[p * 4 + 3] = alpha[p];
+    if (params.decontamina > 0) decontaminateEdges(im.data, w, h, params.decontamina);
+    ctx.putImageData(im, 0, 0);
+    return cv.toDataURL('image/png');
+}
+// Scontorno completo di un'immagine: restituisce il PNG ritagliato E la maschera
+// grezza, che il chiamante conserva per la rifinitura successiva.
+async function cutoutPipeline(srcUrl, opts = {}) {
+    const params = cutoutParams(opts.params);
+    const img = await loadImageEl(srcUrl);
+    const cv = canvasOfImage(img);
+    const w = cv.width, h = cv.height;
+    const rgba = cv.getContext('2d').getImageData(0, 0, w, h).data;
+    const raw = await modelAlphaHiRes(cv, { doppia: params.doppia !== false, onProgress: opts.onProgress });
+    cv.width = cv.height = 1;
+    const alpha = refineAlphaFromRaw(raw, rgba, w, h, params, null);
+    return { url: composeCutout(rgba, alpha, w, h, params), raw, w, h, params };
+}
+async function removeImageBackground(srcUrl, params) {
+    return (await cutoutPipeline(srcUrl, { params })).url;
+}
+
 // Toggle scontorno per un'immagine in primo piano (i video non sono processabili).
 async function toggleFgBgRemoval(slide, fg) {
     if (!fg || fg.type === 'video' || bgRemovalBusy.has(fg.id)) return;
@@ -2669,6 +3164,7 @@ async function toggleFgBgRemoval(slide, fg) {
         if (orig) fg.url = orig;
         fg.bgRemoved = false;
         bgOriginals.delete(fg.id);
+        dropCutoutMask(fg.id);
         framedCache.delete(fg.id);
         await saveFgsToIDB(slide);
         trackChange(true); render();
@@ -2679,14 +3175,16 @@ async function toggleFgBgRemoval(slide, fg) {
     if (!src) return;
     bgRemovalBusy.add(fg.id); render();
     try {
-        const cut = await removeImageBackground(src);
+        const r = await cutoutPipeline(src, { params: fg.cutout });
         bgOriginals.set(fg.id, fg.url);
-        fg.url = cut;
+        fg.url = r.url;
         fg.bgRemoved = true;
+        fg.cutout = { ...r.params };
+        await storeCutoutMask(fg.id, { alpha: r.raw, w: r.w, h: r.h });
         framedCache.delete(fg.id); // il riquadro bianco va rigenerato sulla nuova sagoma
         await saveFgsToIDB(slide);
         trackChange(true);
-        toast('Sfondo rimosso', 'success', 2000);
+        toast('Sfondo rimosso — con «Rifinisci» puoi correggere il ritaglio', 'success', 3500);
     } catch (e) {
         console.warn('[removeBackground fg]', e);
         toast('Rimozione sfondo non riuscita (al primo utilizzo serve la connessione)', 'error');
@@ -2701,6 +3199,7 @@ async function toggleSlideBgRemoval(slide) {
         if (orig) { slide.image = orig; try { await idbSet(slide.id, orig); } catch (_) {} }
         slide.bgRemoved = false;
         bgOriginals.delete(slide.id);
+        dropCutoutMask(slide.id);
         try { await idbDelete(slide.id + '_bgorig'); } catch (_) {}
         trackChange(true); render();
         toast('Sfondo originale ripristinato', 'success', 2000);
@@ -2710,14 +3209,16 @@ async function toggleSlideBgRemoval(slide) {
     if (!src) return;
     bgRemovalBusy.add(slide.id); render();
     try {
-        const cut = await removeImageBackground(src);
+        const r = await cutoutPipeline(src, { params: slide.cutout });
         bgOriginals.set(slide.id, slide.image);
         try { await idbSet(slide.id + '_bgorig', slide.image); } catch (_) {}
-        slide.image = cut;
+        slide.image = r.url;
         slide.bgRemoved = true;
-        try { await idbSet(slide.id, cut); } catch (_) {}
+        slide.cutout = { ...r.params };
+        await storeCutoutMask(slide.id, { alpha: r.raw, w: r.w, h: r.h });
+        try { await idbSet(slide.id, r.url); } catch (_) {}
         trackChange(true);
-        toast('Sfondo rimosso: sotto vedi colore/gradiente della slide', 'success', 3000);
+        toast('Sfondo rimosso — con «Rifinisci» puoi correggere il ritaglio', 'success', 3500);
     } catch (e) {
         console.warn('[removeBackground bg]', e);
         toast('Rimozione sfondo non riuscita (al primo utilizzo serve la connessione)', 'error');
@@ -2752,7 +3253,7 @@ function openIDB() {
     });
 }
 function idbSet(key, value) {
-    if (!idb) return Promise.resolve();
+    if (!idb || _appResetting) return Promise.resolve();
     return new Promise((resolve, reject) => {
         const tx  = idb.transaction(IDB_STORE, 'readwrite');
         const req = tx.objectStore(IDB_STORE).put(value, key);
@@ -2860,6 +3361,7 @@ const DOM = {
     bgUpload:              document.getElementById('bg-upload'),
     bgUploadLabel:         document.getElementById('bg-upload-label'),
     btnBgRemoveBg:         document.getElementById('btn-bg-removebg'),
+    btnBgRefine:           document.getElementById('btn-bg-refine'),
     inputBgColor:          document.getElementById('input-bg-color'),
     bgModeSolid:           document.getElementById('bg-mode-solid'),
     bgModeGradient:        document.getElementById('bg-mode-gradient'),
@@ -3309,7 +3811,7 @@ function _serializeSlide(s) {
         coverUppercase: s.coverUppercase, coverDarkOverlay: s.coverDarkOverlay, coverShowNews: s.coverShowNews, coverOverlayHeight: s.coverOverlayHeight, coverOverlayOpacity: s.coverOverlayOpacity, coverOverlayStyle: s.coverOverlayStyle, coverGlass: s.coverGlass,
         title: s.title, body: s.body, source: s.source, titleFontSize: s.titleFontSize, titleFont: s.titleFont || 'Bebas Neue', bodyFontSize: s.bodyFontSize, coverTextColor: s.coverTextColor,
         coverTextX: s.coverTextX, coverTextY: s.coverTextY,
-        zoom: s.zoom, bgX: s.bgX, bgY: s.bgY, bgColor: s.bgColor, bgMode: s.bgMode, bgRemoved: !!s.bgRemoved,
+        zoom: s.zoom, bgX: s.bgX, bgY: s.bgY, bgColor: s.bgColor, bgMode: s.bgMode, bgRemoved: !!s.bgRemoved, cutout: s.cutout || null,
         gradColor1: s.gradColor1, gradColor2: s.gradColor2, gradDir: s.gradDir,
         bgFilters: s.bgFilters, textOverlay: s.textOverlay,
         // Nuovi blocchi (Star Trek): metadati in localStorage, immagini in IndexedDB
@@ -3319,7 +3821,7 @@ function _serializeSlide(s) {
         grid:   s.grid   ? { ...s.grid,   auraUrl: null, items: (s.grid.items || []).map(it => ({ ...it, url: null })) } : null,
         mosaic: s.mosaic ? { ...s.mosaic, auraUrl: null, images: (s.mosaic.images || []).map(im => ({ ...im, url: null })) } : null,
         // Rimuovi grandi base64/blob URL dal localStorage per non bloccarlo (restano in IndexedDB)
-        fgImages: (s.fgImages || []).map(f => ({ id: f.id, type: f.type || 'image', url: null, x: f.x, y: f.y, size: f.size, filters: f.filters, frame: f.frame, frameW: f.frameW, behindOverlay: !!f.behindOverlay, bgRemoved: !!f.bgRemoved })),
+        fgImages: (s.fgImages || []).map(f => ({ id: f.id, type: f.type || 'image', url: null, x: f.x, y: f.y, size: f.size, filters: f.filters, frame: f.frame, frameW: f.frameW, behindOverlay: !!f.behindOverlay, bgRemoved: !!f.bgRemoved, cutout: f.cutout || null })),
         hasLegacyFg: (s.fgImages || []).some(f => f.id === 'fg-legacy')
     };
 }
@@ -3534,6 +4036,17 @@ async function repersistMissingMedia() {
             if ((slide.fgImages || []).length && !keys.has(slide.id + '_fgs')) await saveFgsToIDB(slide);
             if (slide.grid && (slide.grid.items || []).length && !keys.has(slide.id + '_grid')) await saveGridToIDB(slide);
             if (slide.mosaic && (slide.mosaic.items || []).length && !keys.has(slide.id + '_mosaic')) await saveMosaicToIDB(slide);
+            // Maschere di scontorno recuperate dal cestino: senza questo, dopo un
+            // Annulla che riporta indietro una slide cancellata il pannello
+            // "Rifinisci" avrebbe dovuto rilanciare il modello da capo.
+            if (slide.bgRemoved && !keys.has(slide.id + '_cutmask') && cutoutTrash.has(slide.id)) {
+                await idbSet(slide.id + '_cutmask', cutoutTrash.get(slide.id));
+            }
+            for (const f of slide.fgImages || []) {
+                if (f.bgRemoved && !keys.has(f.id + '_cutmask') && cutoutTrash.has(f.id)) {
+                    await idbSet(f.id + '_cutmask', cutoutTrash.get(f.id));
+                }
+            }
         }
     } catch (e) { console.warn('[repersistMissingMedia]', e); }
 }
@@ -4521,6 +5034,10 @@ function renderEditor() {
     DOM.btnBgRemoveBg.disabled = bgBusy;
     DOM.btnBgRemoveBg.innerHTML = bgBusy ? ico('hourglass', 13) + ' Rimozione sfondo in corso…'
         : (slide.bgRemoved ? ico('restore', 13) + ' Ripristina sfondo immagine' : ico('scissors', 13) + ' Rimuovi sfondo dall\'immagine (AI)');
+    // "Rifinisci" compare solo su un'immagine già scontornata: senza maschera non
+    // ci sarebbe niente da regolare.
+    DOM.btnBgRefine.style.display = (slide.image && slide.bgRemoved) ? 'inline-flex' : 'none';
+    DOM.btnBgRefine.disabled = bgBusy;
 
     // FG Images list
     DOM.fgImagesList.innerHTML = '';
@@ -4552,6 +5069,7 @@ function renderEditor() {
                     <div class="toggle-track ${fg.behindOverlay ? 'on' : ''} fg-behind-toggle" data-id="${fg.id}" role="switch" aria-label="Metti l'immagine dietro l'overlay scuro"><div class="toggle-thumb"></div></div>
                 </label>
                 ${fg.type !== 'video' ? `<button class="fg-removebg-btn w-full py-1.5 rounded-lg border text-[10px] font-bold uppercase transition-all inline-flex items-center justify-center gap-1.5 ${bgRemovalBusy.has(fg.id) ? 'opacity-50 pointer-events-none border-gray-200 bg-gray-50 text-gray-400' : (fg.bgRemoved ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100')}" data-id="${fg.id}">${bgRemovalBusy.has(fg.id) ? ico('hourglass', 11) + ' Rimozione in corso…' : (fg.bgRemoved ? ico('restore', 11) + ' Ripristina sfondo' : ico('scissors', 11) + ' Rimuovi sfondo (AI)')}</button>` : ''}
+                ${fg.type !== 'video' && fg.bgRemoved && !bgRemovalBusy.has(fg.id) ? `<button class="fg-refine-btn w-full py-1.5 rounded-lg border border-[#0071E3] bg-[#0071E3]/5 text-[10px] font-bold uppercase text-[#0071E3] hover:bg-[#0071E3]/10 transition-all inline-flex items-center justify-center gap-1.5" data-id="${fg.id}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4"/><path d="m14 4 6 6"/><path d="M4 20h4"/><path d="M9 15l-5 5"/></svg> Rifinisci scontorno</button>` : ''}
                 <div class="fg-filter-panel hidden flex flex-col gap-2 pt-2 border-t border-gray-100">
                     <div class="flex flex-wrap gap-1">
                         <button class="preset-btn" data-preset="none" data-target="fg-${fg.id}">Nessuno</button>
@@ -4655,6 +5173,12 @@ function renderEditor() {
                 if (f) toggleFgBgRemoval(slide, f);
             });
         });
+        DOM.fgImagesList.querySelectorAll('.fg-refine-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+                const f = slide.fgImages.find(x => x.id === e.currentTarget.dataset.id);
+                if (f) openRefineForFg(slide, f);
+            });
+        });
         DOM.fgImagesList.querySelectorAll('.fg-delete-btn').forEach(btn => {
             btn.addEventListener('click', async e => {
                 const id = e.currentTarget.dataset.id;
@@ -4662,6 +5186,7 @@ function renderEditor() {
                 videoBlobs.delete(id);
                 bgOriginals.delete(id);
                 framedCache.delete(id);
+                dropCutoutMask(id, { recuperabile: true });
                 await saveFgsToIDB(slide);
                 trackChange(true); render();
             });
@@ -6542,6 +7067,7 @@ async function handleBgUpload(file) {
         // Nuova immagine → l'eventuale originale pre-scontorno non è più valido
         s.bgRemoved = false;
         bgOriginals.delete(s.id);
+        dropCutoutMask(s.id);
         try { await idbDelete(s.id + '_bgorig'); } catch (e) {}
         try { await idbSet(s.id, b); } catch (e) { toast('Errore salvataggio in IndexedDB', 'warning'); }
         DOM.bgUpload.value = '';
@@ -6549,6 +7075,7 @@ async function handleBgUpload(file) {
 }
 DOM.bgUpload.addEventListener('change', e => { if (e.target.files[0]) handleBgUpload(e.target.files[0]); });
 DOM.btnBgRemoveBg.addEventListener('click', () => toggleSlideBgRemoval(state.slides[state.activeIndex]));
+DOM.btnBgRefine.addEventListener('click', () => openRefineForSlideBg(state.slides[state.activeIndex]));
 setupDropzone(DOM.bgUploadLabel, handleBgUpload);
 setupDropzone(DOM.previewWrapper, handleBgUpload);
 
@@ -7141,10 +7668,11 @@ DOM.btnResetSlide.addEventListener('click', () => {
         const cur = state.slides[state.activeIndex];
         // Pulisci IDB della slide
         try { await idbDelete(cur.id); await idbDelete(cur.id + '_fgs'); await idbDelete(cur.id + '_bgorig'); await idbDelete(cur.id + '_grid'); await idbDelete(cur.id + '_mosaic'); } catch (e) {}
+        dropCutoutMask(cur.id, { recuperabile: true });
         mosaicCache.delete(cur.id);
         // Libera eventuali video associati + cache scontorno/cornici/griglia
         bgOriginals.delete(cur.id);
-        (cur.fgImages || []).forEach(f => { if (f.type === 'video') videoBlobs.delete(f.id); bgOriginals.delete(f.id); framedCache.delete(f.id); });
+        (cur.fgImages || []).forEach(f => { if (f.type === 'video') videoBlobs.delete(f.id); bgOriginals.delete(f.id); framedCache.delete(f.id); dropCutoutMask(f.id, { recuperabile: true }); });
         (cur.grid?.items || []).forEach(it => gridCellCache.delete(it.id));
         // Sostituisci con default mantenendo l'id e il formato (storia o slide)
         state.slides[state.activeIndex] = makeDefaultSlide(cur.id, { isStory: cur.isStory });
@@ -7160,11 +7688,12 @@ async function deleteAllImages() {
         sl.image = null;
         sl.bgRemoved = false;
         bgOriginals.delete(sl.id);
-        (sl.fgImages || []).forEach(f => { if (f.type === 'video') videoBlobs.delete(f.id); bgOriginals.delete(f.id); framedCache.delete(f.id); });
+        (sl.fgImages || []).forEach(f => { if (f.type === 'video') videoBlobs.delete(f.id); bgOriginals.delete(f.id); framedCache.delete(f.id); dropCutoutMask(f.id, { recuperabile: true }); });
         sl.fgImages = [];
         if (sl.grid) { (sl.grid.items || []).forEach(it => gridCellCache.delete(it.id)); sl.grid.items = []; sl.grid.auraUrl = null; }
         if (sl.mosaic) { sl.mosaic.items = []; sl.mosaic.auraUrl = null; mosaicCache.delete(sl.id); }
         try { await idbDelete(sl.id); await idbDelete(sl.id + '_fgs'); await idbDelete(sl.id + '_bgorig'); await idbDelete(sl.id + '_grid'); await idbDelete(sl.id + '_mosaic'); } catch (e) {}
+        dropCutoutMask(sl.id, { recuperabile: true });
     }
     trackChange(true); render();
     toast('Immagini cancellate da tutte le slide', 'success');
@@ -7172,22 +7701,59 @@ async function deleteAllImages() {
 DOM.btnDeleteAllImages.addEventListener('click', () => {
     openConfirm('Cancellare tutte le immagini?', 'Verranno rimosse tutte le immagini (sfondo e primo piano) da ogni slide di carosello e storie. Testi, colori e impostazioni restano. Operazione irreversibile.', deleteAllImages);
 });
-DOM.btnResetApp.addEventListener('click', () => {
-    openConfirm('Reset completo app?', 'Verranno cancellati tutti i contenuti (slide, brand, immagini). Operazione irreversibile.', async () => {
+// Reset completo dell'app.
+// Com'era: si cancellavano le chiavi e si ricaricava dopo 800ms. In quella
+// finestra però il debounce di saveState (250ms) e soprattutto il flush su
+// `pagehide` — che scatta proprio a causa del reload — riscrivevano
+// `icc_state` con lo stato ancora vivo in memoria. IndexedDB invece restava
+// vuoto davvero: l'app ripartiva con le stesse slide di prima ma senza
+// nessuna immagine, cioè le «slide in bianco» al posto del ripristino.
+// Ora: 1) si spengono i salvataggi, 2) si cancella tutto (anche le chiavi
+// `icc_` non elencate in LS), 3) si ASPETTA il commit della transazione
+// IndexedDB — un reload immediato la annullerebbe — 4) si azzera la memoria
+// e solo alla fine si ricarica.
+async function hardResetApp() {
+    _appResetting = true; // da qui in poi lsSet/idbSet/flushAllSaves non scrivono più
+    // Timer che potrebbero far scattare un salvataggio a cancellazione avvenuta
+    try { clearTimeout(_snapTimer); _snapTimer = null; } catch (_) {}
+    history.suppress = true;
+    // localStorage: chiavi note + qualunque altra chiave dell'app (per non
+    // lasciare indietro impostazioni aggiunte in futuro)
+    try {
+        Object.values(LS).forEach(k => lsRemove(k));
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('icc_')) lsRemove(k);
+        }
+    } catch (e) { console.warn('[reset ls]', e); }
+    // IndexedDB: il reload va fatto dopo `oncomplete`, altrimenti la clear()
+    // viene abortita e le immagini restano sul disco.
+    await new Promise(resolve => {
+        if (!idb) return resolve();
         try {
-            Object.values(LS).forEach(k => lsRemove(k));
-            lsRemove('icc_theme');
-            // Pulisci IDB
-            if (idb) {
-                try {
-                    const tx = idb.transaction(IDB_STORE, 'readwrite');
-                    tx.objectStore(IDB_STORE).clear();
-                } catch (e) {}
-            }
-        } catch (e) {}
-        toast('App resettata, ricarico…', 'info', 1500);
-        setTimeout(() => window.location.reload(), 800);
+            const tx = idb.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = tx.onabort = () => { console.warn('[reset idb] transazione fallita'); resolve(); };
+        } catch (e) { console.warn('[reset idb]', e); resolve(); }
     });
+    // Memoria: se il reload non partisse (o l'utente lo bloccasse) non deve
+    // restare in giro nulla da riscrivere.
+    try {
+        state.carouselSlides = [makeDefaultSlide('slide-0')];
+        state.storySlides = [];
+        state.slides = state.carouselSlides;
+        state.mode = 'carousel'; state.activeIndex = 0;
+        state.logoBase64 = state.themeLogoBase64 = state.newsBase64 = null;
+        history.stack.length = 0; history.future.length = 0;
+        history.last = null; history.lastJson = null;
+        bgOriginals.clear(); framedCache.clear(); gridCellCache.clear(); mosaicCache.clear(); videoBlobs.clear(); cutoutMasks.clear(); cutoutTrash.clear();
+    } catch (e) { console.warn('[reset memoria]', e); }
+    toast('App resettata, ricarico…', 'info', 1500);
+    setTimeout(() => window.location.reload(), 400);
+}
+DOM.btnResetApp.addEventListener('click', () => {
+    openConfirm('Reset completo app?', 'Verranno cancellati tutti i contenuti (slide, brand, immagini). Operazione irreversibile.', hardResetApp);
 });
 
 // ════════ Crop / Rotate / Flip (Feature#7) — usa Cropper.js ════════
@@ -7274,9 +7840,12 @@ function renderCutoutList() {
                 </div>
                 <button class="cutout-del text-red-500 hover:text-red-700 p-2 bg-red-50 rounded-lg transition-all" title="Rimuovi" aria-label="Rimuovi">${CUTOUT_TRASH_SVG}</button>
             </div>
-            ${item.result ? `<div class="flex gap-2">
-                <button class="cutout-dl flex-1 py-1.5 rounded-lg bg-[#0071E3] text-white text-[11px] font-bold uppercase hover:bg-[#005bb5] transition-all">Scarica PNG</button>
-                <button class="cutout-add flex-1 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 text-[11px] font-bold uppercase hover:bg-gray-100 transition-all">Aggiungi alla slide</button>
+            ${item.result ? `<div class="flex flex-col gap-2">
+                <button class="cutout-refine w-full py-1.5 rounded-lg border border-[#0071E3] bg-[#0071E3]/5 text-[#0071E3] text-[11px] font-bold uppercase hover:bg-[#0071E3]/10 transition-all">Rifinisci scontorno</button>
+                <div class="flex gap-2">
+                    <button class="cutout-dl flex-1 py-1.5 rounded-lg bg-[#0071E3] text-white text-[11px] font-bold uppercase hover:bg-[#005bb5] transition-all">Scarica PNG</button>
+                    <button class="cutout-add flex-1 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 text-[11px] font-bold uppercase hover:bg-gray-100 transition-all">Aggiungi alla slide</button>
+                </div>
             </div>` : (item.error ? `<button class="cutout-retry w-full py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-700 text-[11px] font-bold uppercase hover:bg-amber-100 transition-all">Riprova</button>` : '')}
         `;
         card.querySelector('.cutout-name').textContent = item.name;
@@ -7292,6 +7861,7 @@ function renderCutoutList() {
             if (i >= 0) cutoutItems.splice(i, 1);
             renderCutoutList();
         });
+        card.querySelector('.cutout-refine')?.addEventListener('click', () => openRefineForCutout(item));
         card.querySelector('.cutout-dl')?.addEventListener('click', () => downloadCutout(item));
         card.querySelector('.cutout-add')?.addEventListener('click', async () => {
             const s = state.slides[state.activeIndex];
@@ -7335,7 +7905,11 @@ async function processCutoutQueue() {
         let item;
         while ((item = cutoutItems.find(i => !i.result && !i.error && !i.busy))) {
             item.busy = true; renderCutoutList();
-            try { item.result = await removeImageBackground(item.url); }
+            try {
+                const r = await cutoutPipeline(item.url, { params: item.cutout });
+                item.result = r.url; item.cutout = r.params;
+                cutoutMasks.set(item.id, { alpha: r.raw, w: r.w, h: r.h });
+            }
             catch (err) { console.warn('[cutout]', err); item.error = true; toast('Rimozione sfondo non riuscita: ' + item.name, 'error'); }
             item.busy = false; renderCutoutList();
         }
@@ -7372,6 +7946,596 @@ const savedTheme = lsGet(LS.theme);
 if (savedTheme==='dark'||(!savedTheme&&window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.body.classList.add('dark-mode'); if(DOM.iconMoon)DOM.iconMoon.style.display='none'; if(DOM.iconSun)DOM.iconSun.style.display='block'; }
 if(DOM.btnThemeToggle) DOM.btnThemeToggle.addEventListener('click', () => { const d=document.body.classList.toggle('dark-mode'); DOM.iconMoon.style.display=d?'none':'block'; DOM.iconSun.style.display=d?'block':'none'; lsSet(LS.theme, d?'dark':'light'); });
 
+// ════════ PANNELLO "RIFINISCI SCONTORNO" ════════
+// Ricalcola il ritaglio dalla MASCHERA GREZZA del modello ogni volta che si tocca
+// un cursore: nessuna regolazione parte dal risultato precedente, quindi non si
+// accumula perdita e si può sempre tornare indietro. L'anteprima lavora su una
+// copia ridotta (veloce da ridisegnare), l'Applica ricalcola a piena risoluzione.
+// Lato lungo della copia di lavoro dell'anteprima. Più bassa su iPhone/iPad: il
+// ridisegno a ogni tratto di pennello deve restare istantaneo anche lì.
+const REFINE_WORK_MAX = IS_MOBILE ? 640 : 760;
+const REFINE_SLIDERS = [
+    { k: 'matting',     label: 'Aggancio ai bordi', min: 0,  max: 100, step: 1, unit: '%',  hint: 'Riallinea la maschera ai contorni veri della foto: recupera capelli, antenne e spigoli.' },
+    { k: 'soglia',      label: 'Soglia',            min: 5,  max: 95,  step: 1, unit: '%',  hint: 'Più alta = tiene solo ciò di cui il modello è sicuro.' },
+    { k: 'durezza',     label: 'Durezza del bordo', min: 0,  max: 100, step: 1, unit: '%' },
+    { k: 'bordo',       label: 'Contrai / espandi', min: -8, max: 8,   step: 1, unit: ' px', hint: 'Negativo mangia l\'alone chiaro rimasto attorno al soggetto.' },
+    { k: 'sfumatura',   label: 'Sfumatura',         min: 0,  max: 10,  step: 1, unit: ' px' },
+    { k: 'decontamina', label: 'Alone di colore',   min: 0,  max: 3,   step: 1, unit: '',   hint: 'Passate di ripulitura del colore che il vecchio sfondo ha lasciato sul bordo.' },
+    { k: 'frammenti',   label: 'Pulizia frammenti', min: 0,  max: 100, step: 1, unit: '%',  hint: 'Cancella i pezzi staccati e traslucidi. A 0 non tocca nulla.' },
+];
+const refineDOM = {
+    modal:      document.getElementById('refine-modal'),
+    close:      document.getElementById('btn-close-refine'),
+    stage:      document.getElementById('refine-stage'),
+    canvas:     document.getElementById('refine-canvas'),
+    busy:       document.getElementById('refine-busy'),
+    busyText:   document.getElementById('refine-busy-text'),
+    tools:      document.getElementById('refine-tools'),
+    bgs:        document.getElementById('refine-bgs'),
+    zoomIn:     document.getElementById('refine-zoom-in'),
+    zoomOut:    document.getElementById('refine-zoom-out'),
+    zoomFit:    document.getElementById('refine-zoom-fit'),
+    compare:    document.getElementById('refine-compare'),
+    sliders:    document.getElementById('refine-sliders'),
+    brushBox:   document.getElementById('refine-brush-box'),
+    brushSize:  document.getElementById('refine-brush-size'),
+    brushSizeV: document.getElementById('refine-brush-size-val'),
+    brushHard:  document.getElementById('refine-brush-hard'),
+    brushHardV: document.getElementById('refine-brush-hard-val'),
+    undoStroke: document.getElementById('refine-undo-stroke'),
+    doppia:     document.getElementById('refine-doppia'),
+    rerun:      document.getElementById('refine-rerun'),
+    defaults:   document.getElementById('btn-refine-defaults'),
+    cancel:     document.getElementById('btn-refine-cancel'),
+    apply:      document.getElementById('btn-refine-apply'),
+};
+const refineState = {
+    open: false, target: null,
+    full: null,      // { rgba, w, h } foto originale a piena risoluzione
+    raw: null,       // maschera grezza a piena risoluzione
+    work: null,      // { rgba, raw, w, h, scale }
+    params: null,
+    brushCv: null, brushCtx: null, strokes: [], brushCache: null, stage1: null,
+    tool: 'pan', brushSize: 60, brushHard: 60,
+    zoom: 1, panX: 0, panY: 0, bg: 'checker', userZoomed: false,
+    compare: false, busy: false, pending: false,
+};
+
+function refineBusy(on, text) {
+    refineState.busy = on;
+    refineDOM.busy.style.display = on ? 'flex' : 'none';
+    if (text) refineDOM.busyText.textContent = text;
+    refineDOM.apply.disabled = on; refineDOM.rerun.disabled = on;
+    refineDOM.apply.style.opacity = on ? '.5' : '';
+}
+// Riduce una maschera passando dal canvas: l'interpolazione del browser è
+// migliore (e più veloce) di una media a mano.
+function downscaleAlpha(alpha, w, h, nw, nh) {
+    const src = document.createElement('canvas'); src.width = w; src.height = h;
+    const sctx = src.getContext('2d');
+    const im = sctx.createImageData(w, h);
+    for (let p = 0, n = w * h; p < n; p++) {
+        const q = p * 4, a = alpha[p];
+        im.data[q] = im.data[q + 1] = im.data[q + 2] = a; im.data[q + 3] = 255;
+    }
+    sctx.putImageData(im, 0, 0);
+    const dst = document.createElement('canvas'); dst.width = nw; dst.height = nh;
+    const dctx = dst.getContext('2d');
+    dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+    dctx.drawImage(src, 0, 0, nw, nh);
+    const dd = dctx.getImageData(0, 0, nw, nh).data;
+    const out = new Uint8ClampedArray(nw * nh);
+    for (let p = 0, n = nw * nh; p < n; p++) out[p] = dd[p * 4];
+    src.width = src.height = 1; dst.width = dst.height = 1;
+    return out;
+}
+// I px (contrai/espandi, sfumatura) sono misurati sulla foto intera: sulla copia
+// ridotta vanno riscalati, se no l'anteprima mente.
+function refineScaledParams(params, scale) {
+    const sc = v => v === 0 ? 0 : Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * scale));
+    return { ...params, bordo: sc(params.bordo), sfumatura: params.sfumatura ? Math.max(1, Math.round(params.sfumatura * scale)) : 0 };
+}
+// Pennello: si dipinge su un canvas nero opaco in modalità "lighter", così il
+// canale ROSSO accumula la gomma e il VERDE il ripristino, con la morbidezza già
+// dentro il valore (leggere l'alpha non funzionerebbe: il canvas non è premoltiplicato).
+function refineResetBrush() {
+    const { w, h } = refineState.work;
+    if (!refineState.brushCv) refineState.brushCv = document.createElement('canvas');
+    const cv = refineState.brushCv;
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    refineState.brushCtx = ctx;
+    refineState.brushCache = null;
+}
+function refineStampStroke(stroke) {
+    const ctx = refineState.brushCtx;
+    const col = stroke.mode === 'erase' ? '255,0,0' : '0,255,0';
+    const r = stroke.size / 2;
+    const hard = Math.min(0.95, stroke.hard / 100);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y] of stroke.pts) {
+        const g = ctx.createRadialGradient(x, y, r * hard, x, y, r);
+        g.addColorStop(0, `rgba(${col},1)`);
+        g.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    refineState.brushCache = null;
+}
+function refineRedrawBrush() {
+    refineResetBrush();
+    refineState.strokes.forEach(refineStampStroke);
+}
+function refineBrushArray(w, h) {
+    if (!refineState.strokes.length) return null;
+    const cv = refineState.brushCv;
+    let data;
+    if (w === cv.width && h === cv.height) {
+        if (refineState.brushCache) return refineState.brushCache;
+        data = cv.getContext('2d').getImageData(0, 0, w, h).data;
+    } else {
+        const t = document.createElement('canvas'); t.width = w; t.height = h;
+        const tctx = t.getContext('2d');
+        tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
+        tctx.drawImage(cv, 0, 0, w, h);
+        data = tctx.getImageData(0, 0, w, h).data;
+        t.width = t.height = 1;
+    }
+    const n = w * h, erase = new Uint8ClampedArray(n), restore = new Uint8ClampedArray(n);
+    for (let p = 0; p < n; p++) { erase[p] = data[p * 4]; restore[p] = data[p * 4 + 1]; }
+    const out = { erase, restore };
+    if (w === cv.width && h === cv.height) refineState.brushCache = out;
+    return out;
+}
+// ── Anteprima ──
+// L'aggancio ai bordi è di gran lunga il passo più caro e dipende solo da tre
+// cursori: il suo risultato viene tenuto in cache, così dipingere col pennello o
+// muovere sfumatura/contrai resta immediato.
+function refineStage1Cached() {
+    const st = refineState, { rgba, raw, w, h, scale } = st.work;
+    const sp = refineScaledParams(st.params, scale);
+    const key = [sp.matting, sp.soglia, sp.durezza, sp.frammenti].join('|');
+    if (!st.stage1 || st.stage1.key !== key) {
+        st.stage1 = { key, alpha: refineAlphaStage1(raw, rgba, w, h, sp) };
+    }
+    return st.stage1.alpha;
+}
+function refineDraw() {
+    const st = refineState;
+    if (!st.work) return;
+    const { rgba, w, h, scale } = st.work;
+    const ctx = refineDOM.canvas.getContext('2d');
+    const im = ctx.createImageData(w, h);
+    im.data.set(rgba);
+    if (!st.compare) {
+        const sp = refineScaledParams(st.params, scale);
+        const alpha = refineAlphaStage2(refineStage1Cached(), w, h, sp, refineBrushArray(w, h));
+        for (let p = 0, n = w * h; p < n; p++) im.data[p * 4 + 3] = alpha[p];
+        if (st.params.decontamina > 0) decontaminateEdges(im.data, w, h, st.params.decontamina);
+    }
+    ctx.putImageData(im, 0, 0);
+}
+function refineDrawSoon() {
+    if (refineState.pending) return;
+    refineState.pending = true;
+    requestAnimationFrame(() => { refineState.pending = false; refineDraw(); });
+}
+function refineApplyTransform() {
+    const st = refineState;
+    refineDOM.canvas.style.transform = `translate(${st.panX}px, ${st.panY}px) scale(${st.zoom})`;
+}
+function refineFit() {
+    const st = refineState;
+    if (!st.work) return;
+    const r = refineDOM.stage.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20) return;    // pannello non ancora impaginato
+    st.zoom = Math.min(r.width / st.work.w, r.height / st.work.h) || 1;
+    st.panX = (r.width - st.work.w * st.zoom) / 2;
+    st.panY = (r.height - st.work.h * st.zoom) / 2;
+    st.userZoomed = false;
+    refineApplyTransform();
+}
+// All'apertura conviene partire già addosso al soggetto: su una foto grande con un
+// soggetto piccolo il ritaglio da giudicare è quello, non il fotogramma vuoto.
+function refineFitSubject() {
+    const st = refineState;
+    if (!st.work) return refineFit();
+    const r = refineDOM.stage.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20) return;
+    const { w, h } = st.work;
+    const box = alphaBBox(st.work.raw, w, h, 128);
+    if (!box) return refineFit();
+    const bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1;
+    if (bw * bh > w * h * 0.5) return refineFit();
+    const pad = Math.max(bw, bh) * 0.15;
+    const x0 = Math.max(0, box.x0 - pad), y0 = Math.max(0, box.y0 - pad);
+    const x1 = Math.min(w, box.x1 + pad), y1 = Math.min(h, box.y1 + pad);
+    const zFit = Math.min(r.width / w, r.height / h) || 1;
+    const z = Math.max(zFit, Math.min(4, Math.min(r.width / (x1 - x0), r.height / (y1 - y0))));
+    st.zoom = z;
+    st.panX = r.width / 2 - (x0 + x1) / 2 * z;
+    st.panY = r.height / 2 - (y0 + y1) / 2 * z;
+    st.userZoomed = false;
+    refineApplyTransform();
+}
+function refineZoomBy(k) {
+    const st = refineState;
+    const r = refineDOM.stage.getBoundingClientRect();
+    const cx = r.width / 2, cy = r.height / 2;
+    const z = Math.min(8, Math.max(0.05, st.zoom * k));
+    st.panX = cx - (cx - st.panX) * (z / st.zoom);
+    st.panY = cy - (cy - st.panY) * (z / st.zoom);
+    st.zoom = z;
+    st.userZoomed = true;
+    refineApplyTransform();
+}
+// ── Cursori ──
+function refineBuildSliders() {
+    refineDOM.sliders.innerHTML = REFINE_SLIDERS.map(s => `
+        <div class="refine-field">
+            <div class="refine-head"><span>${s.label}</span><span data-out="${s.k}"></span></div>
+            <input type="range" data-k="${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.label}">
+            ${s.hint ? `<p class="refine-hint">${s.hint}</p>` : ''}
+        </div>`).join('');
+    refineDOM.sliders.querySelectorAll('input[type=range]').forEach(inp => {
+        inp.addEventListener('input', e => {
+            const k = e.target.dataset.k;
+            refineState.params[k] = parseFloat(e.target.value);
+            refineSyncSliderLabels();
+            refineDrawSoon();
+        });
+    });
+}
+function refineSyncSliderLabels() {
+    REFINE_SLIDERS.forEach(s => {
+        const v = refineState.params[s.k];
+        const out = refineDOM.sliders.querySelector(`[data-out="${s.k}"]`);
+        const inp = refineDOM.sliders.querySelector(`input[data-k="${s.k}"]`);
+        if (out) out.textContent = (s.k === 'bordo' && v > 0 ? '+' : '') + v + s.unit;
+        if (inp && inp.value !== String(v)) inp.value = v;
+    });
+}
+function refineSetTool(tool) {
+    refineState.tool = tool;
+    refineDOM.tools.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+    refineDOM.brushBox.style.display = tool === 'pan' ? 'none' : 'flex';
+    refineDOM.stage.style.cursor = tool === 'pan' ? 'grab' : 'crosshair';
+}
+function refineSetBg(bg) {
+    refineState.bg = bg;
+    refineDOM.bgs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.bg === bg));
+    refineDOM.stage.classList.remove('refine-bg-dark', 'refine-bg-light', 'refine-bg-slide');
+    refineDOM.stage.style.backgroundColor = '';
+    if (bg === 'dark') refineDOM.stage.classList.add('refine-bg-dark');
+    else if (bg === 'light') refineDOM.stage.classList.add('refine-bg-light');
+    else if (bg === 'slide') {
+        refineDOM.stage.classList.add('refine-bg-slide');
+        refineDOM.stage.style.backgroundColor = refineState.target?.slideColor || '#333333';
+    }
+}
+// ── Apertura ──
+function refineProgressText(key, cur, tot, pass) {
+    const p = pass === 2 ? ' (2ª passata)' : '';
+    if (typeof key === 'string' && key.startsWith('fetch')) {
+        const pct = tot ? Math.round(cur / tot * 100) : 0;
+        return `Scarico il modello AI… ${pct}%`;
+    }
+    return 'Analizzo l\'immagine…' + p;
+}
+async function openRefinePanel(target) {
+    const src = safeImageUrl(target.original) || safeMediaUrl(target.original);
+    if (!src) { toast('Immagine originale non disponibile', 'warning'); return; }
+    refineState.target = target;
+    refineState.params = cutoutParams(target.params);
+    refineState.strokes = [];
+    refineState.compare = false;
+    refineState.open = true;
+    refineDOM.modal.classList.add('active');
+    refineBusy(true, 'Preparo l\'immagine…');
+    try {
+        const img = await loadImageEl(src);
+        const cv = canvasOfImage(img);
+        const w = cv.width, h = cv.height;
+        const rgba = cv.getContext('2d').getImageData(0, 0, w, h).data;
+        cv.width = cv.height = 1;
+        refineState.full = { rgba, w, h };
+        // Maschera grezza: dalla memoria/IndexedDB, altrimenti si rilancia il modello
+        let mask = target.persist === false ? cutoutMasks.get(target.id) : await loadCutoutMask(target.id);
+        if (!mask || mask.w !== w || mask.h !== h) {
+            refineBusy(true, 'Analizzo l\'immagine…');
+            const cv2 = canvasOfImage(img);
+            const raw = await modelAlphaHiRes(cv2, {
+                doppia: refineState.params.doppia !== false,
+                onProgress: (k, c, t, pass) => refineBusy(true, refineProgressText(k, c, t, pass)),
+            });
+            cv2.width = cv2.height = 1;
+            mask = { alpha: raw, w, h };
+            await storeCutoutMask(target.id, mask, target.persist !== false);
+        }
+        refineState.raw = mask.alpha;
+        // Copia di lavoro ridotta
+        const k = Math.min(1, REFINE_WORK_MAX / Math.max(w, h));
+        const ww = Math.max(1, Math.round(w * k)), wh = Math.max(1, Math.round(h * k));
+        const wcv = canvasOfImage(img, REFINE_WORK_MAX);
+        const wrgba = wcv.getContext('2d').getImageData(0, 0, wcv.width, wcv.height).data;
+        wcv.width = wcv.height = 1;
+        refineState.stage1 = null;
+        refineState.work = {
+            rgba: wrgba, w: ww, h: wh, scale: ww / w,
+            raw: k < 1 ? downscaleAlpha(mask.alpha, w, h, ww, wh) : new Uint8ClampedArray(mask.alpha),
+        };
+        refineDOM.canvas.width = ww; refineDOM.canvas.height = wh;
+        refineResetBrush();
+        refineDOM.doppia.checked = refineState.params.doppia !== false;
+        refineSyncSliderLabels();
+        refineSetTool('pan');
+        refineSetBg(refineState.bg);
+        refineFitSubject();
+        refineDraw();
+    } catch (e) {
+        console.warn('[rifinitura]', e);
+        toast('Non riesco ad aprire la rifinitura (al primo utilizzo serve la connessione)', 'error');
+        closeRefinePanel();
+        return;
+    } finally { refineBusy(false); }
+}
+function closeRefinePanel() {
+    refineState.open = false;
+    refineDOM.modal.classList.remove('active');
+    refineState.full = null; refineState.work = null; refineState.raw = null;
+    refineState.strokes = []; refineState.brushCache = null; refineState.stage1 = null;
+    if (refineState.brushCv) { refineState.brushCv.width = refineState.brushCv.height = 1; }
+    refineDOM.canvas.width = refineDOM.canvas.height = 1;
+}
+async function refineRerun() {
+    const st = refineState;
+    if (!st.full || st.busy) return;
+    refineBusy(true, 'Analizzo l\'immagine…');
+    try {
+        const img = await loadImageEl(safeImageUrl(st.target.original) || safeMediaUrl(st.target.original));
+        const cv = canvasOfImage(img);
+        const raw = await modelAlphaHiRes(cv, {
+            doppia: st.params.doppia !== false,
+            onProgress: (k, c, t, pass) => refineBusy(true, refineProgressText(k, c, t, pass)),
+        });
+        cv.width = cv.height = 1;
+        st.raw = raw;
+        const { w, h } = st.full;
+        st.work.raw = st.work.w < w ? downscaleAlpha(raw, w, h, st.work.w, st.work.h) : new Uint8ClampedArray(raw);
+        st.stage1 = null;
+        await storeCutoutMask(st.target.id, { alpha: raw, w, h }, st.target.persist !== false);
+        refineDraw();
+        toast('Maschera ricalcolata', 'success', 2000);
+    } catch (e) {
+        console.warn('[rielabora]', e);
+        toast('Rielaborazione non riuscita', 'error');
+    } finally { refineBusy(false); }
+}
+async function refineApply() {
+    const st = refineState;
+    if (!st.full || st.busy) return;
+    refineBusy(true, 'Applico a piena risoluzione…');
+    await new Promise(r => setTimeout(r, 30));   // lascia disegnare il velo
+    try {
+        const { rgba, w, h } = st.full;
+        // I tratti a pennello si cuociono nella maschera grezza: restano anche
+        // riaprendo il pannello, e i cursori continuano a lavorarci sopra.
+        let raw = st.raw;
+        const brush = refineBrushArray(w, h);
+        if (brush) {
+            raw = new Uint8ClampedArray(raw);
+            for (let p = 0, n = w * h; p < n; p++) {
+                const e = brush.erase[p];
+                if (e) raw[p] = Math.round(raw[p] * (1 - e / 255));
+                const rst = brush.restore[p];
+                if (rst && rst > raw[p]) raw[p] = rst;
+            }
+        }
+        const params = { ...st.params };
+        const alpha = refineAlphaFromRaw(raw, rgba, w, h, params, null);
+        const url = composeCutout(rgba, alpha, w, h, params);
+        await st.target.apply({ url, params, mask: { alpha: raw, w, h } });
+        toast('Scontorno aggiornato', 'success', 2000);
+        closeRefinePanel();
+    } catch (e) {
+        console.warn('[applica rifinitura]', e);
+        toast('Non riesco ad applicare la rifinitura', 'error');
+    } finally { refineBusy(false); }
+}
+// ── Eventi del pannello ──
+refineDOM.close.addEventListener('click', closeRefinePanel);
+refineDOM.cancel.addEventListener('click', closeRefinePanel);
+refineDOM.apply.addEventListener('click', refineApply);
+refineDOM.rerun.addEventListener('click', refineRerun);
+refineDOM.defaults.addEventListener('click', () => {
+    refineState.params = cutoutParams({ doppia: refineState.params.doppia });
+    refineSyncSliderLabels(); refineDrawSoon();
+});
+refineDOM.doppia.addEventListener('change', e => { refineState.params.doppia = e.target.checked; });
+refineDOM.tools.addEventListener('click', e => { const b = e.target.closest('button'); if (b) refineSetTool(b.dataset.tool); });
+refineDOM.bgs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) refineSetBg(b.dataset.bg); });
+refineDOM.zoomIn.addEventListener('click', () => refineZoomBy(1.25));
+refineDOM.zoomOut.addEventListener('click', () => refineZoomBy(0.8));
+refineDOM.zoomFit.addEventListener('click', refineFit);
+refineDOM.brushSize.addEventListener('input', e => { refineState.brushSize = parseInt(e.target.value, 10); refineDOM.brushSizeV.textContent = refineState.brushSize + ' px'; });
+refineDOM.brushHard.addEventListener('input', e => { refineState.brushHard = parseInt(e.target.value, 10); refineDOM.brushHardV.textContent = refineState.brushHard + '%'; });
+refineDOM.undoStroke.addEventListener('click', () => {
+    if (!refineState.strokes.length) return;
+    refineState.strokes.pop();
+    refineRedrawBrush();
+    refineDraw();
+});
+// "Originale": tieni premuto per confrontare
+refineDOM.compare.addEventListener('pointerdown', () => { refineState.compare = true; refineDraw(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
+    refineDOM.compare.addEventListener(ev, () => { if (refineState.compare) { refineState.compare = false; refineDraw(); } }));
+// Trascinamento sul palcoscenico: sposta l'immagine oppure dipinge
+// Un dito dipinge (o sposta, con lo strumento Sposta), DUE dita ingrandiscono e
+// spostano sempre — anche mentre è attivo un pennello. È il gesto che ci si aspetta
+// su iPhone/iPad: senza, per inquadrare un dettaglio bisognerebbe cambiare strumento
+// ogni volta. Il secondo dito annulla il tratto appena iniziato, così un pizzico non
+// lascia una pennellata per sbaglio.
+const _refinePointers = new Map();   // pointerId → {x, y}
+let _refineDrag = null;
+function refineTwoFingerStart() {
+    const st = refineState;
+    const [p1, p2] = [..._refinePointers.values()];
+    const r = refineDOM.stage.getBoundingClientRect();
+    _refineDrag = {
+        mode: 'pinch',
+        dist: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        mx: (p1.x + p2.x) / 2 - r.left, my: (p1.y + p2.y) / 2 - r.top,
+        zoom: st.zoom, panX: st.panX, panY: st.panY,
+    };
+}
+function refineCancelStroke() {
+    const st = refineState;
+    if (!_refineDrag || _refineDrag.mode !== 'paint') return;
+    const i = st.strokes.indexOf(_refineDrag.stroke);
+    if (i >= 0) st.strokes.splice(i, 1);
+    refineRedrawBrush();
+    refineDraw();
+}
+refineDOM.stage.addEventListener('pointerdown', e => {
+    const st = refineState;
+    if (!st.work || st.busy) return;
+    _refinePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { refineDOM.stage.setPointerCapture(e.pointerId); } catch (_) {}
+    if (_refinePointers.size === 2) { refineCancelStroke(); refineTwoFingerStart(); return; }
+    if (_refinePointers.size > 2) return;
+    if (st.tool === 'pan') {
+        _refineDrag = { mode: 'pan', x: e.clientX, y: e.clientY, panX: st.panX, panY: st.panY };
+        refineDOM.stage.style.cursor = 'grabbing';
+        return;
+    }
+    const pt = refineCanvasPoint(e);
+    const stroke = { mode: st.tool, size: st.brushSize * st.work.scale, hard: st.brushHard, pts: [pt] };
+    st.strokes.push(stroke);
+    refineStampStroke({ ...stroke, pts: [pt] });
+    _refineDrag = { mode: 'paint', stroke, last: pt };
+    refineDraw();
+});
+refineDOM.stage.addEventListener('pointermove', e => {
+    const st = refineState;
+    if (_refinePointers.has(e.pointerId)) _refinePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!_refineDrag) return;
+    if (_refineDrag.mode === 'pinch') {
+        if (_refinePointers.size < 2) return;
+        const [p1, p2] = [..._refinePointers.values()];
+        const r = refineDOM.stage.getBoundingClientRect();
+        const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+        const mx = (p1.x + p2.x) / 2 - r.left, my = (p1.y + p2.y) / 2 - r.top;
+        const z = Math.min(8, Math.max(0.05, _refineDrag.zoom * dist / _refineDrag.dist));
+        // il punto dell'immagine che stava sotto il centro delle due dita ci resta
+        st.zoom = z;
+        st.panX = mx - (_refineDrag.mx - _refineDrag.panX) / _refineDrag.zoom * z;
+        st.panY = my - (_refineDrag.my - _refineDrag.panY) / _refineDrag.zoom * z;
+        st.userZoomed = true;
+        refineApplyTransform();
+        return;
+    }
+    if (_refineDrag.mode === 'pan') {
+        st.panX = _refineDrag.panX + (e.clientX - _refineDrag.x);
+        st.panY = _refineDrag.panY + (e.clientY - _refineDrag.y);
+        st.userZoomed = true;
+        refineApplyTransform();
+        return;
+    }
+    const pt = refineCanvasPoint(e);
+    const last = _refineDrag.last;
+    const dx = pt[0] - last[0], dy = pt[1] - last[1];
+    const dist = Math.hypot(dx, dy);
+    const step = Math.max(1, _refineDrag.stroke.size / 5);
+    const pts = [];
+    for (let d = step; d < dist; d += step) pts.push([last[0] + dx * d / dist, last[1] + dy * d / dist]);
+    pts.push(pt);
+    _refineDrag.stroke.pts.push(...pts);
+    refineStampStroke({ ..._refineDrag.stroke, pts });
+    _refineDrag.last = pt;
+    refineDrawSoon();
+});
+['pointerup', 'pointercancel'].forEach(ev => refineDOM.stage.addEventListener(ev, e => {
+    _refinePointers.delete(e.pointerId);
+    try { refineDOM.stage.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (!_refineDrag) return;
+    // Alzando un dito dal pizzico NON si riprende a dipingere con quello rimasto:
+    // servirebbe un tocco nuovo, altrimenti si lascerebbe un tratto involontario.
+    if (_refineDrag.mode === 'pinch') { if (_refinePointers.size < 2) _refineDrag = null; return; }
+    if (_refineDrag.mode === 'pan') refineDOM.stage.style.cursor = refineState.tool === 'pan' ? 'grab' : 'crosshair';
+    else refineDraw();
+    _refineDrag = null;
+}));
+refineDOM.stage.addEventListener('wheel', e => {
+    if (!refineState.work) return;
+    e.preventDefault();
+    refineZoomBy(e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && refineState.open && !refineState.busy) closeRefinePanel();
+});
+if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+        if (refineState.open && !refineState.userZoomed) refineFitSubject();
+    }).observe(refineDOM.stage);
+}
+function refineCanvasPoint(e) {
+    const r = refineDOM.canvas.getBoundingClientRect();
+    const cv = refineDOM.canvas;
+    return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height];
+}
+// ── Punti d'ingresso ──
+function openRefineForFg(slide, fg) {
+    openRefinePanel({
+        id: fg.id,
+        original: bgOriginals.get(fg.id) || fg.url,
+        params: fg.cutout,
+        persist: true,
+        slideColor: slide.bgColor || '#333333',
+        apply: async ({ url, params, mask }) => {
+            fg.url = url; fg.cutout = params; fg.bgRemoved = true;
+            framedCache.delete(fg.id);
+            await storeCutoutMask(fg.id, mask, true);
+            await saveFgsToIDB(slide);
+            trackChange(true); render();
+        },
+    });
+}
+function openRefineForSlideBg(slide) {
+    openRefinePanel({
+        id: slide.id,
+        original: bgOriginals.get(slide.id) || slide.image,
+        params: slide.cutout,
+        persist: true,
+        slideColor: slide.bgColor || '#333333',
+        apply: async ({ url, params, mask }) => {
+            slide.image = url; slide.cutout = params; slide.bgRemoved = true;
+            await storeCutoutMask(slide.id, mask, true);
+            try { await idbSet(slide.id, url); } catch (_) {}
+            trackChange(true); render();
+        },
+    });
+}
+function openRefineForCutout(item) {
+    openRefinePanel({
+        id: item.id,
+        original: item.url,
+        params: item.cutout,
+        persist: false,     // il tool "Scontorna" non è persistito: maschera solo in memoria
+        apply: async ({ url, params, mask }) => {
+            item.result = url; item.cutout = params;
+            cutoutMasks.set(item.id, mask);
+            renderCutoutList();
+        },
+    });
+}
+
+// Avvio del pannello
+refineBuildSliders();
+refineDOM.brushSizeV.textContent = refineState.brushSize + ' px';
+refineDOM.brushHardV.textContent = refineState.brushHard + '%';
+
 // ════════ SALVATAGGIO SU USCITA/CAMBIO APP (fix iPad) ════════
 // I salvataggi normali passano da un debounce di 250ms: su iPad basta passare a
 // un'altra app (o che Safari scarti il tab per liberare memoria) in quella
@@ -7379,6 +8543,7 @@ if(DOM.btnThemeToggle) DOM.btnThemeToggle.addEventListener('click', () => { cons
 // segnale affidabile su iOS (beforeunload spesso NON scatta); pagehide copre la
 // chiusura del tab. Il flush è sincrono su localStorage: sicuro in entrambi.
 function flushAllSaves() {
+    if (_appResetting) return; // reset in corso: non riscrivere ciò che si sta cancellando
     try { flushPendingSnapshot(); } catch (_) {}
     try { saveStateImmediate(); } catch (_) {}
 }
