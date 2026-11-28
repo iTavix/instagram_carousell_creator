@@ -108,6 +108,18 @@
     };
     new MutationObserver(() => { if (modal.classList.contains('active')) aggiornaBtn(); }).observe(modal, {attributes: true, attributeFilter: ['class']});
 
+    /* tag del tema dedotti da titolo e testo della copertina (es. "Icons", "Dune"), dopo "News" */
+    const TEMI = [
+      [/star\s*wars|jedi|mandalorian|grogu/i, 'Star Wars'], [/harry\s*potter|hogwarts|gryffindor|grifondoro/i, 'Harry Potter'],
+      [/marvel|avengers|spider[- ]?man/i, 'Marvel'], [/batman|gotham|\bdc\b/i, 'DC'], [/\bicons\b/i, 'Icons'], [/\bideas\b/i, 'Ideas'],
+      [/technic/i, 'Technic'], [/ninjago/i, 'Ninjago'], [/\bcity\b/i, 'City'], [/botanic/i, 'Botanicals'], [/architecture/i, 'Architecture'],
+      [/speed\s*champions/i, 'Speed Champions'], [/\bf1\b|formula\s*1/i, 'F1'], [/minecraft/i, 'Minecraft'], [/super\s*mario/i, 'Super Mario'],
+      [/zelda/i, 'Zelda'], [/jurassic/i, 'Jurassic World'], [/disney/i, 'Disney'], [/friends/i, 'Friends'], [/creator/i, 'Creator'],
+      [/modular/i, 'Modular'], [/\bcastle\b|castello/i, 'Castle'], [/pirat/i, 'Pirates'], [/\bdune\b/i, 'Dune'],
+      [/lord\s*of\s*the\s*rings|signore\s*degli\s*anelli/i, 'Lord of the Rings'], [/minifig/i, 'Minifigures'], [/\bucs\b/i, 'UCS'], [/\bgwp\b/i, 'GWP']
+    ];
+    const temi = txt => TEMI.filter(([rx]) => rx.test(txt || '')).map(([, n]) => n);
+
     const apriForm = () => {
       const imgs = immagini();
       urls.forEach(u => URL.revokeObjectURL(u)); urls = imgs.map(f => URL.createObjectURL(f));
@@ -117,7 +129,7 @@
       let c = null; try { c = typeof getCoverSlide === 'function' ? getCoverSlide() : null; } catch (e) {}
       $('ps-t').value = c ? pulisci(c.title) : '';
       $('ps-d').value = c ? [pulisci(c.body), c.source ? pulisci(c.source) : ''].filter(Boolean).join(' · ') : '';
-      $('ps-g').value = 'News'; $('ps-l').value = ''; $('ps-m').textContent = '';
+      $('ps-g').value = ['News', ...temi(c ? [c.title, c.body].join(' ') : '')].join(', '); $('ps-l').value = ''; $('ps-m').textContent = '';
       $('ps-ok').disabled = false;
       $('ps-login').hidden = true; $('ps-form').hidden = false; ov.classList.add('on'); $('ps-t').focus();
     };
