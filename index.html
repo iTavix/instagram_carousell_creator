@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Carousel App">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <!-- html2canvas è lazy-loaded al primo export per ridurre il bundle iniziale -->
     <!-- Cropper.js per editor crop/rotazione/flip dell'immagine sfondo -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
@@ -2265,30 +2265,59 @@ function compressImage(file) {
         if (file.size > MAX_FILE_SIZE) { toast(`File troppo grande (${(file.size/1048576).toFixed(1)}MB, max ${MAX_FILE_SIZE/1048576}MB)`, 'error'); return reject(new Error('File troppo grande')); }
         // I formati che NON comprimiamo (alpha critico o vettoriali)
         const skipCompression = file.type === 'image/gif' || file.type === 'image/svg+xml';
-        const r = new FileReader();
-        r.onerror = () => { toast('Errore lettura file', 'error'); reject(r.error); };
-        r.onload = ev => {
-            if (skipCompression) { resolve(ev.target.result); return; }
-            const img = new Image();
-            img.onload = () => {
-                let { width, height } = img;
+        if (skipCompression) {
+            const r = new FileReader();
+            r.onerror = () => { toast('Errore lettura file', 'error'); reject(r.error); };
+            r.onload = ev => resolve(ev.target.result);
+            r.readAsDataURL(file);
+            return;
+        }
+        // FIX MEMORIA iPhone (01/12/2026): prima il file intero veniva letto come
+        // data URL (decine di MB di testo) e poi decodificato a PIENA risoluzione:
+        // una foto da 24 MP dell'iPhone 17 Pro Max = ~100 MB solo per ridurla a
+        // 1920 px, abbastanza perché iOS chiudesse e ricaricasse la pagina.
+        // Ora: object URL (nessuna copia in testo) e, dove il browser lo supporta,
+        // decodifica GIÀ ridotta con createImageBitmap(resize*).
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        const finish = () => { img.onload = img.onerror = null; img.src = ''; URL.revokeObjectURL(objUrl); };
+        img.onload = async () => {
+            let canvas = null, bmp = null;
+            try {
+                const natW = img.naturalWidth, natH = img.naturalHeight;
+                let width = natW, height = natH;
                 const longest = Math.max(width, height);
                 const scale = longest > MAX_IMG_DIMENSION ? MAX_IMG_DIMENSION / longest : 1;
                 if (scale < 1) { width = Math.round(width * scale); height = Math.round(height * scale); }
-                const canvas = document.createElement('canvas');
+                if (scale < 1 && typeof createImageBitmap === 'function') {
+                    try {
+                        bmp = await createImageBitmap(file, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high', imageOrientation: 'from-image' });
+                        // Opzioni ignorate o orientamento EXIF diverso da <img>: si torna al percorso classico
+                        if (bmp.width !== width || bmp.height !== height) { bmp.close(); bmp = null; }
+                    } catch (_) { bmp = null; }
+                }
+                canvas = document.createElement('canvas');
                 canvas.width = width; canvas.height = height;
                 const ctx = canvas.getContext('2d');
                 // Disegna su canvas TRASPARENTE (niente fondo bianco): così l'alpha
                 // dell'immagine originale non viene mai distrutto.
-                ctx.drawImage(img, 0, 0, width, height);
-                // Rileva se l'immagine ha davvero pixel trasparenti.
+                if (bmp) { ctx.drawImage(bmp, 0, 0); bmp.close(); bmp = null; }
+                else {
+                    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, width, height);
+                }
+                finish(); // l'originale decodificato non serve più
+                // Rileva se l'immagine ha davvero pixel trasparenti (un JPEG non ne ha mai:
+                // si salta la scansione, che costa un'altra copia dei pixel).
                 let hasAlpha = false;
-                try {
-                    const data = ctx.getImageData(0, 0, width, height).data;
-                    for (let i = 3; i < data.length; i += 4) { if (data[i] < 255) { hasAlpha = true; break; } }
-                } catch (_) {
-                    // getImageData non disponibile → fallback sul tipo file
-                    hasAlpha = file.type === 'image/png' || file.type === 'image/webp';
+                if (file.type !== 'image/jpeg') {
+                    try {
+                        const data = ctx.getImageData(0, 0, width, height).data;
+                        for (let i = 3; i < data.length; i += 4) { if (data[i] < 255) { hasAlpha = true; break; } }
+                    } catch (_) {
+                        // getImageData non disponibile → fallback sul tipo file
+                        hasAlpha = file.type === 'image/png' || file.type === 'image/webp';
+                    }
                 }
                 // Con trasparenza → PNG lossless (alpha preservato, nessuno sfondo bianco).
                 // Anche i PNG piccoli restano PNG (loghi/testi nitidi, come prima).
@@ -2296,16 +2325,20 @@ function compressImage(file) {
                 const keepPng = hasAlpha || (file.type === 'image/png' && file.size < 500_000);
                 const mime = keepPng ? 'image/png' : 'image/jpeg';
                 const out = canvas.toDataURL(mime, COMPRESSION_QUALITY);
-                canvas.width = canvas.height = 0; // libera subito il buffer (budget canvas iOS)
                 const beforeKB = Math.round(file.size / 1024);
                 const afterKB = Math.round((out.length * 0.75) / 1024); // base64 ≈ 4/3 dei bytes
                 if (beforeKB - afterKB > 50) toast(`Immagine ottimizzata: ${beforeKB}KB → ${afterKB}KB`, 'success', 2500);
                 resolve(out);
-            };
-            img.onerror = () => { toast('Immagine non valida o corrotta', 'error'); reject(new Error('img.onerror')); };
-            img.src = ev.target.result;
+            } catch (e) {
+                toast('Immagine non valida o corrotta', 'error'); reject(e);
+            } finally {
+                if (bmp) { try { bmp.close(); } catch (_) {} }
+                if (canvas) canvas.width = canvas.height = 0; // libera subito il buffer (budget canvas iOS)
+                finish();
+            }
         };
-        r.readAsDataURL(file);
+        img.onerror = () => { finish(); toast('Immagine non valida o corrotta', 'error'); reject(new Error('img.onerror')); };
+        img.src = objUrl;
     });
 }
 
@@ -2350,7 +2383,17 @@ async function makeFramedImage(srcUrl, frameWfrac) {
     ctx.fillRect(0, 0, cw, ch);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(img, t, t, w, h);
-    return cv.toDataURL('image/png');
+    const out = cv.toDataURL('image/png');
+    cv.width = cv.height = 0; img.src = ''; // libera subito (budget canvas iOS)
+    return out;
+}
+// Impronta corta di un data URL per le chiavi di cache. Prima si usava solo la
+// LUNGHEZZA: un'immagine sostituita da un'altra di pari lunghezza lasciava in
+// anteprima la versione vecchia. Lunghezza + due campioni del contenuto.
+function urlFingerprint(u) {
+    if (!u) return '0';
+    const n = u.length, mid = n >> 1;
+    return n + ':' + u.slice(mid, mid + 48) + u.slice(-48);
 }
 // Cache delle immagini "incorniciate" tenuta FUORI dallo stato (per id fg), così
 // i grandi data URL non finiscono negli snapshot undo né nella serializzazione.
@@ -2365,20 +2408,21 @@ function getFramedUrl(fg) {
 async function ensureFramedImages(slide) {
     if (!slide || !slide.fgImages) return false;
     let changed = false;
-    await Promise.all(slide.fgImages.map(async fg => {
+    // In SEQUENZA, non in parallelo: una immagine decodificata alla volta (memoria iPhone)
+    for (const fg of [...slide.fgImages]) {
         const isImg = fg.type !== 'video';
         if (!fg.frame || !isImg) {
             if (framedCache.has(fg.id)) { framedCache.delete(fg.id); changed = true; }
-            return;
+            continue;
         }
         const url = safeMediaUrl(fg.url);
-        if (!url) return;
-        const key = `${fg.frameW ?? 1}|${url.length}`;
+        if (!url) continue;
+        const key = `${fg.frameW ?? 1}|${urlFingerprint(url)}`;
         const cached = framedCache.get(fg.id);
-        if (cached && cached.key === key) return;
+        if (cached && cached.key === key) continue;
         try { const out = await makeFramedImage(url, (fg.frameW ?? 1) / 100); framedCache.set(fg.id, { key, url: out }); changed = true; }
         catch (_) { framedCache.delete(fg.id); }
-    }));
+    }
     return changed;
 }
 // Bake asincrono per la slide attiva + re-render quando pronto.
@@ -2387,6 +2431,7 @@ async function refreshFrames() {
     const a = await ensureFramedImages(s);
     const b = await ensureGridCells(s);
     const c = await ensureMosaic(s);
+    pruneContentCache();
     if (a || b || c) renderPreview();
 }
 const debouncedRefreshFrames = debounce(refreshFrames, 130);
@@ -2445,7 +2490,8 @@ function computeContentBox(img) {
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0);
     let data;
-    try { data = ctx.getImageData(0, 0, w, h).data; } catch (_) { return full; }
+    try { data = ctx.getImageData(0, 0, w, h).data; } catch (_) { cv.width = cv.height = 0; return full; }
+    cv.width = cv.height = 0; // i pixel sono già in `data`: il canvas (fino a 1920 px) si libera subito
     let x0 = w, x1 = -1, yTop = -1, yBot = -1, ground = -1;
     for (let y = 0; y < h; y++) {
         const row = y * w * 4;
@@ -2467,6 +2513,18 @@ function getContentBox(img, key) {
     let box = _contentCache.get(key);
     if (!box) { box = computeContentBox(img); _contentCache.set(key, box); }
     return box;
+}
+// La cache è indicizzata dal data URL intero: senza pulizia tratteneva per sempre
+// ogni immagine passata da griglia/mosaico, anche dopo averla eliminata.
+// Si tengono solo le voci delle immagini ancora presenti in qualche slide.
+function pruneContentCache() {
+    if (!_contentCache.size) return;
+    const vivi = new Set();
+    for (const sl of [...state.carouselSlides, ...state.storySlides]) {
+        (sl.grid?.items || []).forEach(it => it.url && vivi.add(it.url));
+        (sl.mosaic?.items || []).forEach(it => it.url && vivi.add(it.url));
+    }
+    for (const k of [..._contentCache.keys()]) if (!vivi.has(k)) _contentCache.delete(k);
 }
 // Nucleo di make_figs.compose(): disegna in un ctx già pronto (offset ox,oy)
 // sfondo cella + aura (cover, centrata) + soggetto scalato in modo che il CORPO
@@ -2528,7 +2586,9 @@ async function composeGridCell(itemUrl, grid, cellW, cellH, auraImg, item = {}) 
         { ...grid, capband, offX: item.offX || 0, offY: item.offY || 0 });
     // Cella opaca (sfondo/aura) → JPEG leggero; altrimenti PNG con alpha
     const opaque = grid.cellBgOn !== false || auraImg;
-    return { url: opaque ? cv.toDataURL('image/jpeg', 0.92) : cv.toDataURL('image/png'), warn };
+    const url = opaque ? cv.toDataURL('image/jpeg', 0.92) : cv.toDataURL('image/png');
+    cv.width = cv.height = 0; img.src = ''; // libera subito (budget canvas iOS)
+    return { url, warn };
 }
 
 // ════════ MOSAICO DI COPERTINA (full-bleed dietro i testi, stile slide 01) ════════
@@ -2592,7 +2652,10 @@ async function composeMosaic(slide) {
         ctx.fillRect(-W * 2, -H * 2, W * 4, H * 4);
         ctx.restore();
     }
-    return cv.toDataURL('image/jpeg', 0.9);
+    const out = cv.toDataURL('image/jpeg', 0.9);
+    cv.width = cv.height = 0; // libera subito (budget canvas iOS)
+    imgs.forEach(e => { e.img.src = ''; }); if (auraImg) auraImg.src = '';
+    return out;
 }
 async function ensureMosaic(slide) {
     const m = slide && slide.mosaic;
@@ -2601,9 +2664,9 @@ async function ensureMosaic(slide) {
         return false;
     }
     const key = [m.cols, m.cellAspect, m.opacity, m.tint, m.fill, m.groundCenter !== false ? 1 : 0,
-        m.cellBg, m.baseBg, (safeImageUrl(m.auraUrl) || '').length, slide.isStory ? 1 : 0,
+        m.cellBg, m.baseBg, urlFingerprint(safeImageUrl(m.auraUrl)), slide.isStory ? 1 : 0,
         m.auraX ?? 0, m.auraY ?? 0, m.auraZoom ?? 100,
-        m.items.map(it => (safeImageUrl(it.url) || '').length).join(',')].join('|');
+        m.items.map(it => urlFingerprint(safeImageUrl(it.url))).join(',')].join('|');
     const c = mosaicCache.get(slide.id);
     if (c && c.key === key) return false;
     try {
@@ -2622,21 +2685,24 @@ async function ensureGridCells(slide) {
     if (auraUrl) { try { auraImg = await loadImageEl(auraUrl); } catch (_) {} }
     const paramsKey = [Math.round(cellW * 10), Math.round(cellH * 10), grid.fit, grid.fill, grid.capband ?? 22,
         grid.groundCenter !== false ? 1 : 0, grid.cellBgOn !== false ? 1 : 0, grid.cellBg,
-        (grid.labels?.show && grid.labels.position === 'overlay') ? 1 : 0, auraUrl.length,
+        (grid.labels?.show && grid.labels.position === 'overlay') ? 1 : 0, urlFingerprint(auraUrl),
         grid.auraX ?? 0, grid.auraY ?? 0, grid.auraZoom ?? 100].join('|');
     let changed = false;
-    await Promise.all(grid.items.map(async it => {
+    // In SEQUENZA: prima tutte le celle partivano insieme (9 foto = 9 decodifiche
+    // + 9 canvas da 1920 px nello stesso istante) → picco di memoria e crash su iPhone.
+    for (const it of [...grid.items]) {
         const url = safeImageUrl(it.url);
-        if (!url) { if (gridCellCache.delete(it.id)) changed = true; return; }
-        const key = paramsKey + '|' + url.length + '|' + (it.offX || 0) + '|' + (it.offY || 0);
+        if (!url) { if (gridCellCache.delete(it.id)) changed = true; continue; }
+        const key = paramsKey + '|' + urlFingerprint(url) + '|' + (it.offX || 0) + '|' + (it.offY || 0);
         const c = gridCellCache.get(it.id);
-        if (c && c.key === key) return;
+        if (c && c.key === key) continue;
         try {
             const out = await composeGridCell(url, grid, cellW, cellH, auraImg, it);
             gridCellCache.set(it.id, { key, ...out });
             changed = true;
         } catch (_) { gridCellCache.delete(it.id); }
-    }));
+    }
+    if (auraImg) auraImg.src = '';
     return changed;
 }
 
@@ -3828,6 +3894,7 @@ function _serializeSlide(s) {
 function _saveStateNow() {
     const toSave = {
         mode: state.mode,
+        activeIndex: state.activeIndex,
         slides:      state.carouselSlides.map(_serializeSlide),
         storySlides: state.storySlides.map(_serializeSlide),
         caption:     state.caption,
@@ -3898,7 +3965,10 @@ function loadState() {
         }
         state.mode = saved.mode === 'story' ? 'story' : 'carousel';
         state.slides = state.mode === 'story' ? state.storySlides : state.carouselSlides;
-        state.activeIndex = 0;
+        // Si riapre sulla slide su cui si stava lavorando (prima ripartiva sempre dalla 1)
+        const ai = parseInt(saved.activeIndex, 10);
+        state.activeIndex = (ai >= 0 && ai < state.slides.length) ? ai : 0;
+        _lastSavedActive = state.activeIndex;
         if (saved.caption && typeof saved.caption.text === 'string') {
             state.caption = { text: saved.caption.text, manual: !!saved.caption.manual, footerLocked: saved.caption.footerLocked !== false };
         }
@@ -4963,11 +5033,54 @@ function bindBgDrag() {
 
 // UI RENDERING
 // Applica un'immagine "cover/centrata" come sfondo di una thumbnail.
-function setThumbBg(el, url) {
-    if (!url) return;
-    el.style.backgroundImage = `url("${url}")`;
+// Miniature PICCOLE (fix memoria iPhone): prima ogni miniatura usava la foto
+// intera come sfondo, e le barre miniature sono due (computer + telefono):
+// ogni slide teneva in memoria altre copie decodificate a 1920 px. Ora una
+// copia da 160 px, creata una alla volta e tenuta in cache per impronta.
+const THUMB_PX = 160;
+const _thumbCache = new Map();   // impronta → data URL piccolo
+const _thumbWait = new Map();    // impronta → elementi in attesa
+const _thumbQueue = [];
+let _thumbBusy = false;
+function _applyThumb(el, small) {
+    el.style.backgroundImage = `url("${small}")`;
     el.style.backgroundSize = 'cover';
     el.style.backgroundPosition = 'center';
+}
+async function _runThumbQueue() {
+    if (_thumbBusy) return;
+    _thumbBusy = true;
+    try {
+        while (_thumbQueue.length) {
+            const { fp, url } = _thumbQueue.shift();
+            let small = url;
+            try {
+                const img = await loadImageEl(url);
+                const w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+                const k = Math.min(1, THUMB_PX / Math.min(w, h));
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+                const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, cv.width, cv.height);
+                small = cv.toDataURL('image/png');
+                cv.width = cv.height = 0; img.src = '';
+            } catch (_) { /* in caso di errore si usa l'immagine originale, come prima */ }
+            if (_thumbCache.size > 60) _thumbCache.delete(_thumbCache.keys().next().value);
+            _thumbCache.set(fp, small);
+            (_thumbWait.get(fp) || []).forEach(el => _applyThumb(el, small));
+            _thumbWait.delete(fp);
+        }
+    } finally { _thumbBusy = false; }
+}
+function setThumbBg(el, url) {
+    if (!url) return;
+    const fp = urlFingerprint(url);
+    const small = _thumbCache.get(fp);
+    if (small) { _applyThumb(el, small); return; }
+    if (_thumbWait.has(fp)) { _thumbWait.get(fp).push(el); return; }
+    _thumbWait.set(fp, [el]);
+    _thumbQueue.push({ fp, url });
+    _runThumbQueue();
 }
 function createThumbElement(slide, i, sizePx) {
     const thumb = document.createElement('div');
@@ -5471,10 +5584,15 @@ async function handleMosaicImagesUpload(files) {
     const m = ensureMosaicCfg();
     let added = 0;
     for (const f of files) {
-        try { const url = await compressImage(f); m.items.push({ id: generateId(), url }); added++; }
+        try {
+            const url = await compressImage(f); m.items.push({ id: generateId(), url }); added++;
+            // Salvataggio a OGNI foto (vedi griglia)
+            await saveMosaicToIDB(s); saveStateImmediate();
+            if (files.length > 2) toast(`Foto ${added} di ${files.length} pronta`, 'info', 1200);
+        }
         catch (_) {}
     }
-    if (added) { await saveMosaicToIDB(s); trackChange(true); render(); toast(`${added} soggett${added > 1 ? 'i' : 'o'} nel mosaico`, 'success', 2000); }
+    if (added) { trackChange(true); render(); toast(`${added} soggett${added > 1 ? 'i' : 'o'} nel mosaico`, 'success', 2000); }
 }
 async function handleMosaicAuraUpload(file) {
     if (!file) return;
@@ -6014,10 +6132,15 @@ async function handleGridImagesUpload(files) {
     const grid = ensureGrid();
     let added = 0;
     for (const f of files) {
-        try { const url = await compressImage(f); grid.items.push({ id: generateId(), url, name: '', sub: '', meta: '', pill: '' }); added++; }
+        try {
+            const url = await compressImage(f); grid.items.push({ id: generateId(), url, name: '', sub: '', meta: '', pill: '' }); added++;
+            // Salvataggio a OGNI foto: se iOS chiude la pagina a metà gruppo, le foto già pronte restano
+            await saveGridToIDB(s); saveStateImmediate();
+            if (files.length > 2) toast(`Foto ${added} di ${files.length} pronta`, 'info', 1200);
+        }
         catch (_) {}
     }
-    if (added) { await saveGridToIDB(s); trackChange(true); render(); toast(`${added} immagine${added > 1 ? 'i' : ''} aggiunt${added > 1 ? 'e' : 'a'} alla griglia`, 'success', 2000); }
+    if (added) { trackChange(true); render(); toast(`${added} immagine${added > 1 ? 'i' : ''} aggiunt${added > 1 ? 'e' : 'a'} alla griglia`, 'success', 2000); }
 }
 async function handleGridAuraUpload(file) {
     if (!file) return;
@@ -6275,7 +6398,12 @@ function renderMockup() {
     DOM.mockupPreviewContainer.style.transform = `scale(${scale})`;
 }
 
-function render() { applyModeLayout(); renderThumbnails(); renderEditor(); renderPreview(); refreshFrames(); }
+let _lastSavedActive = -1;
+function render() {
+    applyModeLayout(); renderThumbnails(); renderEditor(); renderPreview(); refreshFrames();
+    // Cambio di slide → si salva l'indice, così dopo una ricarica si torna lì
+    if (state.activeIndex !== _lastSavedActive) { _lastSavedActive = state.activeIndex; saveState(); }
+}
 
 // ════════ MODALITÀ: Carosello (1080×1350) / Storia (1080×1920) ════════
 function applyModeLayout() {
@@ -7747,7 +7875,7 @@ async function hardResetApp() {
         state.logoBase64 = state.themeLogoBase64 = state.newsBase64 = null;
         history.stack.length = 0; history.future.length = 0;
         history.last = null; history.lastJson = null;
-        bgOriginals.clear(); framedCache.clear(); gridCellCache.clear(); mosaicCache.clear(); videoBlobs.clear(); cutoutMasks.clear(); cutoutTrash.clear();
+        bgOriginals.clear(); framedCache.clear(); gridCellCache.clear(); mosaicCache.clear(); videoBlobs.clear(); cutoutMasks.clear(); cutoutTrash.clear(); _contentCache.clear();
     } catch (e) { console.warn('[reset memoria]', e); }
     toast('App resettata, ricarico…', 'info', 1500);
     setTimeout(() => window.location.reload(), 400);
@@ -8592,6 +8720,6 @@ window.addEventListener('load', async () => {
     }
 });
 </script>
-<script src="pubblica-sito.js?v=2"></script>
+<script src="pubblica-sito.js?v=3"></script>
 </body>
 </html>

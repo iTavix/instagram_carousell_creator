@@ -61,7 +61,9 @@
       const k = Math.min(1, 1080 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(bmp, 0, 0, w, h);
+      bmp.close();
       const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .82));
+      cv.width = cv.height = 0; /* libera subito la memoria (iPhone) */
       return {b64: await blob64(b), w, h};
     };
 
