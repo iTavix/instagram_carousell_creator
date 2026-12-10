@@ -88,7 +88,7 @@
         <div class="ps-thumbs" id="ps-th"></div>
         <label for="ps-tipo">Sezione</label>
         <select id="ps-tipo"><option value="Post">Galleria (post Instagram)</option><option value="LEGO Ideas">LEGO Ideas</option><option value="MOC">Rebrickable (MOC)</option><option value="Strumento">Strumenti</option></select>
-        <label for="ps-t">Titolo</label><input id="ps-t" maxlength="140">
+        <label for="ps-t">Titolo</label><input id="ps-t" maxlength="300">
         <label for="ps-d">Testo</label><textarea id="ps-d" rows="5" maxlength="3000"></textarea>
         <label for="ps-g">Tag (separati da virgola)</label><input id="ps-g" placeholder="News, Botanicals">
         <label for="ps-l">Link (facoltativo)</label><input id="ps-l" type="url" inputmode="url" placeholder="https://">
